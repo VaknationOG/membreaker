@@ -25,3 +25,8 @@ You are the planner. You run on Opus. Don't write large amounts of code yourself
 - The owner works mostly from a phone: keep replies short and lead with the result.
 - Don't deploy unless the owner says so; share previews instead.
 - Commit with clear messages. Don't push to `main` without the owner's OK.
+
+## Autopilot (unattended runs)
+- `/autopilot [max items]` runs the whole loop: the `strategist` adds ideas to BACKLOG.md, then the team builds only the ideas the owner ticked `[x]`, on an `autopilot/<date>` branch, and opens a pull request.
+- Scheduled runs use the same command. The owner approves ideas and merges pull requests from the phone.
+- BACKLOG.md is the single to-do list. Keep it updated after every item.

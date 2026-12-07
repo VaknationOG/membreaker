@@ -79,3 +79,12 @@ def test_lists_agree():
 def test_no_player_data():
     rec = recommend(make_stats(), [], [PUDGE], 2, matchups_pudge_countered_by_storm())
     assert not rec.personal_available and not rec.agree and rec.personal == []
+
+
+def test_counter_averaged_over_enemies_with_data():
+    m = matchups_pudge_countered_by_storm()
+    full = recommend(make_stats(), [], [PUDGE], 2, m, top_n=20)
+    partial = recommend(make_stats(), [], [PUDGE, LINA], 2, m, top_n=20)  # Lina's matchups missing
+    a = next(p for p in full.meta if p.hero_id == STORM)
+    b = next(p for p in partial.meta if p.hero_id == STORM)
+    assert abs(a.counter - b.counter) < 1e-9

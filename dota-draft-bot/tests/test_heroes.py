@@ -78,3 +78,28 @@ def test_ukrainian(token, name):
                                "Timbersaw", "Lion", "Riki", "Marci", "Mars", "Vengeful Spirit", "Void Spirit"])
     ]
     assert HeroIndex(stats).resolve(token)[0].name == name
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("phantom assasin", ["Phantom Assassin"]),
+    ("shadow fein", ["Shadow Fiend"]),
+    ("templar assasin", ["Templar Assassin"]),
+    ("legion comander", ["Legion Commander"]),
+    ("witch docter", ["Witch Doctor"]),
+    ("troll warlod", ["Troll Warlord"]),
+    ("crystal maden", ["Crystal Maiden"]),
+    ("facless void", ["Faceless Void"]),
+    ("queen of pian", ["Queen of Pain"]),
+    ("phantom assasin am", ["Phantom Assassin", "Anti-Mage"]),
+    ("am pudge lina", ["Anti-Mage", "Pudge", "Lina"]),
+])
+def test_multiword_typos(text, expected):
+    from draftbot.heroes import HeroIndex
+    stats = make_stats() + [
+        {"id": 200 + i, "localized_name": n, "name": "npc_dota_hero_" + n.lower().replace(" ", "_"), "roles": []}
+        for i, n in enumerate(["Phantom Assassin", "Phantom Lancer", "Shadow Demon", "Templar Assassin",
+                               "Legion Commander", "Witch Doctor", "Troll Warlord", "Faceless Void",
+                               "Queen of Pain", "Shadow Shaman"])
+    ]
+    ms, unk = HeroIndex(stats).resolve_many([text])
+    assert [m.hero.name for m in ms] == expected and unk == []

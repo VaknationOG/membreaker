@@ -166,6 +166,7 @@ class HeroIndex:
         self.heroes: dict[int, Hero] = {}
         self.by_name: dict[str, Hero] = {}
         self.exact: dict[str, Hero] = {}
+        self._multi_keys: set[str] = set()  # keys of multi-word names/aliases
         for h in hero_stats:
             short = str(h.get("name", "")).replace("npc_dota_hero_", "")
             hero = Hero(int(h["id"]), h["localized_name"], short)
@@ -173,13 +174,18 @@ class HeroIndex:
             self.by_name[hero.name.lower()] = hero
             for key in (hero.name, short, short.replace("_", " ")):
                 self.exact.setdefault(norm(key), hero)
+                if re.search(r"[\s\-_']", key):
+                    self._multi_keys.add(norm(key))
         for name, aliases in ALIASES.items():
             hero = self.by_name.get(name.lower())
             if hero:
                 for a in aliases:
+                    if re.search(r"[\s\-_']", a):
+                        self._multi_keys.add(norm(a))
                     # real names win over aliases; first alias owner wins
                     self.exact.setdefault(norm(a), hero)
         self._keys = list(self.exact)
+        self._multi_list = sorted(self._multi_keys)
         self._fuzzy_keys = [k for k in self._keys if len(k) >= 4]
 
     def resolve(self, token: str) -> tuple[Hero, float] | None:
@@ -200,6 +206,21 @@ class HeroIndex:
                 return self.exact[res[0]], res[1] / 100
         return None
 
+    def _fuzzy_span(self, words: list[str], i: int) -> tuple[int, Hero, float] | None:
+        """Typo-tolerant match of a 2-4 word span against multi-word names (plain ratio, cutoff 85)."""
+        best: tuple[float, int, str] | None = None
+        for n in range(2, min(4, len(words) - i) + 1):
+            span = words[i:i + n]
+            # don't merge words that already are separate exact heroes ("am pudge")
+            if len({self.exact[norm(w)] for w in span if norm(w) in self.exact}) >= 2:
+                continue
+            res = process.extractOne(norm(" ".join(span)), self._multi_list, scorer=fuzz.ratio, score_cutoff=85)
+            if res and (best is None or (res[1], n) > (best[0], best[1])):
+                best = (res[1], n, res[0])
+        if not best:
+            return None
+        return best[1], self.exact[best[2]], best[0] / 100
+
     def _resolve_chunk(self, chunk: str) -> tuple[list[Match], list[str]]:
         """Resolve one comma-delimited chunk; multi-word chunks are tokenized greedily."""
         words = chunk.split()
@@ -216,7 +237,14 @@ class HeroIndex:
                     matches.append(Match(phrase, self.exact[norm(phrase)], 1.0))
                     i += n
                     break
-            else:  # single word: exact, prefix, fuzzy
+            else:
+                span = self._fuzzy_span(words, i)
+                if span:
+                    n, hero, score = span
+                    matches.append(Match(" ".join(words[i:i + n]), hero, score))
+                    i += n
+                    continue
+                # single word: exact, prefix, fuzzy
                 r = self.resolve(words[i])
                 if r:
                     matches.append(Match(words[i], r[0], r[1]))

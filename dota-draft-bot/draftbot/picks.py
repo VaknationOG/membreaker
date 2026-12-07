@@ -140,7 +140,8 @@ def recommend(
             g, wins_e = match_idx[e].get(hid, (0, 0))
             adv = shrink(1 - wins_e / g, g, K_PAIR) if g else 0.0
             p.counter_parts.append((names.get(e, str(e)), adv))
-        p.counter = sum(a for _, a in p.counter_parts) / len(enemies) if enemies else 0.0
+        n_data = sum(1 for e in enemies if match_idx[e])  # enemies whose matchup data loaded
+        p.counter = sum(a for _, a in p.counter_parts) / n_data if n_data else 0.0
 
         for a in allies:
             g, w = syn_idx[a].get(hid, (0, 0))

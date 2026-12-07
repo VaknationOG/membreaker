@@ -22,12 +22,11 @@ def normalize_account_id(value: str | int) -> int:
     if not s:
         raise InvalidPlayerId("Empty player id.")
     if "/" in s:
-        # URL: take the last long-enough digit run in the path
         path = re.sub(r"^[a-z]+://", "", s, flags=re.I).split("?")[0].split("#")[0]
-        runs = re.findall(r"\d+", path.split("/", 1)[1] if "/" in path else "")
-        if not runs:
+        m = re.search(r"/(?:profiles|players)/(\d+)(?:/|$)", "/" + path.split("/", 1)[1] if "/" in path else "")
+        if not m:  # e.g. steamcommunity.com/id/<vanity>
             raise InvalidPlayerId(_NAME_HELP.format(s))
-        s = runs[-1]
+        s = m.group(1)
     if not s.isdigit():
         raise InvalidPlayerId(_NAME_HELP.format(s))
     n = int(s)

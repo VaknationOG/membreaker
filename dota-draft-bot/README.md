@@ -57,12 +57,12 @@ If the meta and personal top 3 are identical, one list is shown.
 
 ## Caching and rate limits
 
-OpenDota responses are cached on disk in `CACHE_DIR` (hero stats, constants, matchups, explorer: 24h; player data: 6h). Real requests are spaced at least 1.1s apart (free tier is about 60/min) and retried with backoff on 429/5xx. `/refresh` bypasses the cache for your player data. The first draft of the day can take a while (one matchups call per enemy, one explorer call per ally).
+OpenDota responses are cached on disk in `CACHE_DIR` (hero stats, constants, matchups, explorer: 24h; player data: 6h). Real requests are spaced at least 1.1s apart (free tier is about 60/min) and retried with backoff on 429/5xx. `/refresh` asks OpenDota to re-import your matches and clears your cached player entries, so the next request fetches fresh data (new matches can take a few minutes to appear). The first draft of the day can take a while (one matchups call per enemy, one explorer call per ally).
 
 ## Limitations
 
 - Synergy comes from pro matches only, so samples are small and noisy.
-- The matchups endpoint is not filtered by patch.
+- Counter data (hero matchups) is a pro-match based sample, not filtered by patch or by your rank.
 - Position fitness is heuristic (roles from heroStats plus a hand-curated list).
 - Personal lane filtering needs parsed matches; if it finds nothing the bot falls back to all roles.
 - Advice only: manual input, no game client integration.

@@ -43,3 +43,29 @@ async def test_run_draft_end_to_end(tmp_path):
     assert "Didn't recognize: qqqq" in text and "Pudge" in text
     json.dumps(text)
     await client.aclose()
+
+
+async def test_matchup_failure_degrades(tmp_path):
+    stats = make_stats()
+
+    def handler(req: httpx.Request):
+        path = req.url.path
+        if path.endswith("/heroStats"):
+            return httpx.Response(200, json=stats)
+        if path.endswith("/heroes/14/matchups"):
+            return httpx.Response(500)
+        if path.endswith("/heroes/25/matchups"):
+            return httpx.Response(200, json=[{"hero_id": 17, "games_played": 100, "wins": 40}])
+        return httpx.Response(404)
+
+    async def nosleep(_):
+        pass
+
+    client = OpenDotaClient(tmp_path / "c", transport=httpx.MockTransport(handler), min_interval=0,
+                            sleep=nosleep, max_retries=0)
+    cfg = Config("tok", cache_dir=tmp_path / "c", data_dir=tmp_path)
+    res = await run_draft(client, cfg, Storage(tmp_path / "u.json"), 1, "enemy: pudge, lina")
+    assert res.rec is not None
+    assert any("Pudge" in n for n in res.notes)
+    assert "rank bracket 5 (default)" in res.rec.meta[0].explanation
+    await client.aclose()

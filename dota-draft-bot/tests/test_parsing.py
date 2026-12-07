@@ -34,3 +34,13 @@ def test_allies_first_order():
 
 def test_bare_list_is_enemies():
     assert parse_draft("am, pudge").enemies == ["am", "pudge"]
+
+
+def test_readme_example_resolves():
+    from conftest import make_stats
+    from draftbot.heroes import HeroIndex
+    p = parse_draft("e: am pudge lina; a: grim cm; p2")
+    idx = HeroIndex(make_stats())
+    assert [m.hero.name for m in idx.resolve_many(p.enemies)[0]] == ["Anti-Mage", "Pudge", "Lina"]
+    assert [m.hero.name for m in idx.resolve_many(p.allies)[0]] == ["Grimstroke", "Crystal Maiden"]
+    assert p.position == 2

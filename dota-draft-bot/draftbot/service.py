@@ -90,8 +90,16 @@ async def run_draft(client: OpenDotaClient, cfg: Config, storage: Storage, user_
             return None
 
     # matchups (concurrent, rate-limited inside the client)
-    m_results = await asyncio.gather(*(client.hero_matchups(m.hero.id) for m in enemies))
-    matchups = {m.hero.id: rows for m, rows in zip(enemies, m_results)}
+    m_results = await asyncio.gather(*(client.hero_matchups(m.hero.id) for m in enemies), return_exceptions=True)
+    matchups = {}
+    for m, rows in zip(enemies, m_results):
+        if isinstance(rows, OpenDotaError):
+            log.warning("matchups for %s failed: %s", m.hero.name, rows)
+            notes.append(f"Counter data for {m.hero.name} unavailable (skipped).")
+        elif isinstance(rows, BaseException):
+            raise rows
+        else:
+            matchups[m.hero.id] = rows
 
     # synergy from pro matches in the current patch (optional)
     synergy: dict[int, list[dict]] = {}

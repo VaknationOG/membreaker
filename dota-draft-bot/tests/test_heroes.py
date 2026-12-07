@@ -50,3 +50,31 @@ def test_alias_keys_unique():
 
 def test_alias_targets_exist_in_real_names():
     assert len(ALIASES) >= 60
+
+
+def names(res):
+    return [m.hero.name for m in res[0]]
+
+
+def test_space_separated_lists(idx):
+    assert names(idx.resolve_many(["am pudge lina"])) == ["Anti-Mage", "Pudge", "Lina"]
+    assert names(idx.resolve_many(["arc warden storm spirit"])) == ["Arc Warden", "Storm Spirit"]
+    assert names(idx.resolve_many(["am pudge invoker"])) == ["Anti-Mage", "Pudge", "Invoker"]
+    ms, unk = idx.resolve_many(["pudge qqqq lina"])
+    assert [m.hero.name for m in ms] == ["Pudge", "Lina"] and unk == ["qqqq"]
+
+
+@pytest.mark.parametrize("token,name", [
+    ("грім", "Grimstroke"), ("ліна", "Lina"), ("ліч", "Lich"), ("нікс", "Nyx Assassin"),
+    ("міпо", "Meepo"), ("енігма", "Enigma"), ("омні", "Omniknight"), ("інча", "Enchantress"),
+    ("піла", "Timbersaw"), ("ліон", "Lion"), ("рікі", "Riki"), ("марсі", "Marci"), ("марси", "Marci"),
+    ("марс", "Mars"), ("вс", "Vengeful Spirit"), ("void spirit", "Void Spirit"),
+])
+def test_ukrainian(token, name):
+    from draftbot.heroes import HeroIndex
+    stats = make_stats() + [
+        {"id": 100 + i, "localized_name": n, "name": "npc_dota_hero_x", "roles": []}
+        for i, n in enumerate(["Lich", "Nyx Assassin", "Meepo", "Enigma", "Omniknight", "Enchantress",
+                               "Timbersaw", "Lion", "Riki", "Marci", "Mars", "Vengeful Spirit", "Void Spirit"])
+    ]
+    assert HeroIndex(stats).resolve(token)[0].name == name

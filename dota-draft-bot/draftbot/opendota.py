@@ -65,24 +65,36 @@ class OpenDotaClient:
             pass
         return False, None
 
-    def _cache_write(self, path: Path, data: Any) -> None:
+    def _cache_write(self, path: Path, data: Any, path_tag: str = "") -> None:
         try:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps({"ts": time.time(), "data": data}), "utf-8")
+            path.write_text(json.dumps({"ts": time.time(), "path": path_tag, "data": data}), "utf-8")
         except OSError as e:  # cache is best effort
             log.warning("cache write failed: %s", e)
+
+    def invalidate_player(self, account_id: int) -> int:
+        """Drop every cached entry for /players/{id}[/...]; returns number removed."""
+        base = f"/players/{int(account_id)}"
+        removed = 0
+        for f in self.cache_dir.glob("*.json") if self.cache_dir.exists() else []:
+            try:
+                tag = json.loads(f.read_text("utf-8")).get("path", "")
+                if tag == base or tag.startswith(base + "/"):
+                    f.unlink()
+                    removed += 1
+            except (OSError, ValueError):
+                continue
+        return removed
 
     # ---- http --------------------------------------------------------
     async def _send(self, method: str, url: str, params: dict, timeout: float | None) -> httpx.Response:
         """One rate-limited request attempt."""
-        async with self._lock:
+        async with self._lock:  # only spaces request *start* times
             wait = self._last_request + self.min_interval - time.monotonic()
             if wait > 0:
                 await self._sleep(wait)
-            try:
-                return await self._client.request(method, url, params=params, timeout=timeout)
-            finally:
-                self._last_request = time.monotonic()
+            self._last_request = time.monotonic()
+        return await self._client.request(method, url, params=params, timeout=timeout)
 
     async def _request(
         self,
@@ -124,7 +136,7 @@ class OpenDotaClient:
                 except ValueError as e:
                     raise OpenDotaError(f"OpenDota returned invalid JSON for {path}") from e
                 if use_cache:
-                    self._cache_write(cache_path, data)
+                    self._cache_write(cache_path, data, path)
                 return data
             if attempt < self.max_retries:
                 await self._sleep(self.backoff_base * 2**attempt)

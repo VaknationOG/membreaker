@@ -91,3 +91,48 @@ def test_synergy_sql_validation():
     assert "'7.35b'" in build_synergy_sql(5, "7.35b")
     with pytest.raises(ValueError):
         build_synergy_sql(5, "7.35' OR 1=1 --")
+
+
+async def test_invalidate_player(tmp_path):
+    calls = []
+
+    def handler(req):
+        calls.append(req.url.path)
+        return httpx.Response(200, json=[])
+
+    c = make_client(tmp_path, handler)
+    await c.player(5)
+    await c.player_heroes(5)
+    await c.player_heroes(5, lane_role=2, date=180)
+    await c.player_heroes(55)
+    await c.hero_stats()
+    assert len(calls) == 5
+    assert c.invalidate_player(5) == 3
+    await c.player(5)
+    await c.player_heroes(55)   # other account and hero_stats still cached
+    await c.hero_stats()
+    assert len(calls) == 6
+
+
+async def test_lock_not_held_during_request(tmp_path):
+    import asyncio
+    active = 0
+    peak = 0
+    gate = asyncio.Event()
+
+    class T(httpx.AsyncBaseTransport):
+        async def handle_async_request(self, request):
+            nonlocal active, peak
+            active += 1
+            peak = max(peak, active)
+            await gate.wait()
+            active -= 1
+            return httpx.Response(200, json=[], request=request)
+
+    c = OpenDotaClient(tmp_path, transport=T(), min_interval=0)
+    tasks = [asyncio.create_task(c.hero_matchups(i)) for i in (1, 2, 3)]
+    for _ in range(20):
+        await asyncio.sleep(0.01)
+    assert peak == 3
+    gate.set()
+    await asyncio.gather(*tasks)

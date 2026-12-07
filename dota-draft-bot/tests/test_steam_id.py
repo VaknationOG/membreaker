@@ -34,3 +34,13 @@ def test_empty_and_zero():
     for bad in ("", "0"):
         with pytest.raises(InvalidPlayerId):
             normalize_account_id(bad)
+
+
+@pytest.mark.parametrize("url", [
+    "https://steamcommunity.com/id/gamer12345",
+    "https://steamcommunity.com/id/9999",
+    "https://example.com/foo/12345",
+])
+def test_vanity_urls_rejected(url):
+    with pytest.raises(InvalidPlayerId, match="find_account"):
+        normalize_account_id(url)

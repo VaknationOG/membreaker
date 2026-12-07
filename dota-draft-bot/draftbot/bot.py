@@ -160,10 +160,9 @@ async def cmd_refresh(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     await _typing(update)
     try:
         await client.refresh_player(acc)
-        data = await load_player_data(client, acc, 0, force=True)
-        total = sum(g for g, _ in data.all_time.values())
-        await _reply(update, f"Refresh requested. Counted {total} games on {len(data.all_time)} heroes. "
-                             "New matches can take a few minutes to appear.")
+        client.invalidate_player(acc)
+        await _reply(update, "Refresh requested. New matches appear in a few minutes; "
+                             "your next draft or /mystats will fetch fresh data.")
     except OpenDotaError as e:
         await _reply(update, f"OpenDota problem: {esc(str(e))}")
     except Exception:
@@ -194,7 +193,7 @@ async def cmd_mystats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
             g, w = int(r["games"]), int(r.get("win") or 0)
             last = int(r.get("last_played") or 0)
             day = datetime.fromtimestamp(last, timezone.utc).strftime("%Y-%m-%d") if last else "-"
-            lines.append(f"{(hero.name if hero else r['hero_id'])[:17]:<18}{g:>5}{100 * w / g:>5.0f}%  {day}")
+            lines.append(f"{(hero.name if hero else str(r['hero_id']))[:17]:<18}{g:>5}{100 * w / g:>5.0f}%  {day}")
         await _reply(update, "<pre>" + esc("\n".join(lines)) + "</pre>")
     except OpenDotaError as e:
         await _reply(update, f"OpenDota problem: {esc(str(e))}")

@@ -66,7 +66,7 @@ _ALIAS_SRC: dict[str, str] = {
     "Luna": "луна",
     "Lycan": "ликан",
     "Magnus": "mag, магнус",
-    "Marci": "марси",
+    "Marci": "марси, марсі",
     "Mars": "марс",
     "Medusa": "медуза, дуза",
     "Meepo": "мипо, мепо",
@@ -123,11 +123,11 @@ _ALIAS_SRC: dict[str, str] = {
     "Underlord": "ul, андерлорд, pit lord",
     "Undying": "андаинг, андаин",
     "Ursa": "урса",
-    "Vengeful Spirit": "venge, венга",
+    "Vengeful Spirit": "vs, вс, venge, венга",
     "Venomancer": "veno, вено, веном",
     "Viper": "вайпер, випер",
     "Visage": "визаж",
-    "Void Spirit": "vs, вс, войд спирит",
+    "Void Spirit": "void spirit, войд спирит",
     "Warlock": "варлок, лок",
     "Weaver": "вивер",
     "Windranger": "wr, вр, виндра, wind ranger",
@@ -140,9 +140,12 @@ _ALIAS_SRC: dict[str, str] = {
 ALIASES: dict[str, list[str]] = {k: [a.strip() for a in v.split(",") if a.strip()] for k, v in _ALIAS_SRC.items()}
 
 
+_CYR_MAP = str.maketrans({"ё": "е", "э": "е", "і": "и", "ї": "и", "є": "е", "ґ": "г"})
+
+
 def norm(s: str) -> str:
-    """Lowercase, ё->е, drop everything except letters/digits (spaces too)."""
-    s = s.lower().replace("ё", "е")
+    """Lowercase, fold ё/э->е, і/ї->и, є->е, ґ->г, drop everything except letters/digits (spaces too)."""
+    s = s.lower().translate(_CYR_MAP)
     return re.sub(r"[\W_]+", "", s)
 
 
@@ -197,6 +200,31 @@ class HeroIndex:
                 return self.exact[res[0]], res[1] / 100
         return None
 
+    def _resolve_chunk(self, chunk: str) -> tuple[list[Match], list[str]]:
+        """Resolve one comma-delimited chunk; multi-word chunks are tokenized greedily."""
+        words = chunk.split()
+        if len(words) <= 1:
+            r = self.resolve(chunk)
+            return ([Match(chunk, r[0], r[1])], []) if r else ([], [chunk] if chunk else [])
+        matches: list[Match] = []
+        unknown: list[str] = []
+        i = 0
+        while i < len(words):
+            for n in range(min(4, len(words) - i), 1, -1):  # longest exact multi-word span
+                phrase = " ".join(words[i:i + n])
+                if norm(phrase) in self.exact:
+                    matches.append(Match(phrase, self.exact[norm(phrase)], 1.0))
+                    i += n
+                    break
+            else:  # single word: exact, prefix, fuzzy
+                r = self.resolve(words[i])
+                if r:
+                    matches.append(Match(words[i], r[0], r[1]))
+                else:
+                    unknown.append(words[i])
+                i += 1
+        return matches, unknown
+
     def resolve_many(self, tokens: list[str]) -> tuple[list[Match], list[str]]:
         """Resolve tokens; returns (matches without duplicates, unknown tokens)."""
         matches: list[Match] = []
@@ -206,22 +234,10 @@ class HeroIndex:
             t = t.strip()
             if not t:
                 continue
-            r = self.resolve(t)
-            if r is None:
-                # maybe space-separated list without commas
-                words = t.split()
-                if len(words) > 1:
-                    sub_m, sub_u = self.resolve_many(words)
-                    for m in sub_m:
-                        if m.hero.id not in seen:
-                            seen.add(m.hero.id)
-                            matches.append(m)
-                    unknown.extend(sub_u)
-                else:
-                    unknown.append(t)
-                continue
-            hero, conf = r
-            if hero.id not in seen:
-                seen.add(hero.id)
-                matches.append(Match(t, hero, conf))
+            ms, us = self._resolve_chunk(t)
+            for m in ms:
+                if m.hero.id not in seen:
+                    seen.add(m.hero.id)
+                    matches.append(m)
+            unknown.extend(us)
         return matches, unknown

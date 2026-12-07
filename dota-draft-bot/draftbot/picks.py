@@ -62,6 +62,8 @@ class Pick:
     counter_parts: list[tuple[str, float]] = field(default_factory=list)
     synergy_parts: list[tuple[str, float]] = field(default_factory=list)
     pub_wr: float | None = None
+    bracket: int = 5
+    rank_known: bool = True
     games: int = 0
     player_wr: float | None = None
     explanation: str = ""
@@ -95,7 +97,8 @@ def _explain(p: Pick) -> str:
     if syn:
         parts.append(f"good with {syn[0][0]} ({syn[0][1] * 100:+.1f}%)")
     if p.pub_wr is not None:
-        parts.append(f"{p.pub_wr * 100:.1f}% pub WR at your rank")
+        where = "at your rank" if p.rank_known else f"at rank bracket {p.bracket} (default)"
+        parts.append(f"{p.pub_wr * 100:.1f}% pub WR {where}")
     if p.games and p.player_wr is not None:
         parts.append(f"you: {p.games} games, {p.player_wr * 100:.0f}% WR")
     return "; ".join(parts)
@@ -131,7 +134,7 @@ def recommend(
         fit = position_fitness(h["localized_name"], h.get("roles") or [], position)
         if fit < MIN_FITNESS:
             continue
-        p = Pick(hid, h["localized_name"], fitness=fit)
+        p = Pick(hid, h["localized_name"], fitness=fit, bracket=bracket, rank_known=bool(rank_tier))
 
         for e in enemies:
             g, wins_e = match_idx[e].get(hid, (0, 0))

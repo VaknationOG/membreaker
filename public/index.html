@@ -2645,6 +2645,27 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   #homeBdg.ready{border-color:var(--accent);animation:qBounce 1.4s ease-in-out infinite}
   body.rm #homeBdg.ready{animation:none}
   #overlay.off .hbub{display:none}
+  /* daily rewards bubble on the home screen: a gift, a red ! when today's reward waits, the streak under it */
+  .hbub #homeDr{position:relative;width:46px;height:46px;border-radius:50%;background:var(--panel);border:2px solid var(--line);border-bottom-width:4px;color:var(--text);font-size:21px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:3}
+  #homeDr:active{transform:translateY(2px);border-bottom-width:2px}
+  #homeDr i{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#ff4b5c;color:#fff;font:700 11px/18px var(--head);font-style:normal;text-align:center}
+  #homeDr small{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);padding:1px 5px;border-radius:8px;background:#ff7a1a;border:1.5px solid #000;color:#fff;font:700 10px/13px var(--head);white-space:nowrap}
+  #homeDr.ready{border-color:#ffd24a;box-shadow:0 0 14px rgba(255,200,60,.55);animation:qBounce 1.4s ease-in-out infinite}
+  body.rm #homeDr.ready{animation:none}
+  /* ranks: each row is painted with that player's box world, with their picture, flag and the box they used */
+  .rkrow.rk2{position:relative;overflow:hidden;min-height:50px;padding:6px 10px 6px 6px;gap:8px;border-color:rgba(255,255,255,.16);border-bottom-width:4px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  .rkrow.rk2 > .tbgw{position:absolute;inset:0;z-index:0;border-radius:inherit}
+  .rkrow.rk2 > .tbgw > .tbg::after{background:linear-gradient(90deg,rgba(8,9,13,.82),rgba(8,9,13,.45) 60%,rgba(8,9,13,.7))}
+  .rkrow.rk2 > *:not(.tbgw){position:relative;z-index:1}
+  .rkrow.rk2.me{border-color:var(--accent,#fff);box-shadow:0 0 0 2px var(--accent,#fff),0 4px 12px rgba(0,0,0,.3)}
+  .rkrow.rk2 b.rkn{width:28px;flex:0 0 28px;text-align:center;font-family:var(--head);font-size:16px;text-shadow:0 1px 3px #000}
+  .rkav{width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:2px solid #fff;background:#333 center/cover no-repeat;display:inline-flex;align-items:center;justify-content:center;font:700 16px var(--head);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  .rkrow.rk2 .rknm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .rkrow.rk2 .rknm b{font:700 15px var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+  .rkrow.rk2 .rknm small{font-size:11px;color:#d6dae3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+  .rkrow.rk2 .rkbx{flex:0 0 auto;display:inline-flex;perspective:300px}
+  .rkrow.rk2 .rkbx .skc{transform:rotateX(-14deg) rotateY(-24deg)}
+  .rkrow.rk2 b.rksc{flex:0 0 auto;min-width:46px;text-align:right;font:800 17px var(--head);color:#ffd24a;text-shadow:0 2px 0 #000}
   /* badges open on their own page, without the goal tabs */
   #goalScreen.bdg .gtabs,#goalScreen.bdg #plr{display:none}
   /* the equipped box's game background (the same theme rules that paint #board) behind the profile card and page */
@@ -3454,6 +3475,34 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   .dk-info .vbtn{width:100%}
   .dk-btns{display:flex;flex-direction:column;gap:8px}
   .trk-testrow .seg button{min-width:52px}
+
+  /* home layout 3: Settings, then the daily bubble, then the ad bubble, stacked down the right; History sits on the right end of Versus */
+  /* side stacks: both start level with the middle of the profile pill, buttons evenly spaced 58px apart */
+  #overlay > #hbcol,#overlay > #hbcolL{position:absolute;top:calc(var(--hpT,12px) + var(--hpH,60px) / 2 - 22px);width:44px;height:44px;z-index:6;margin:0}
+  #overlay > #hbcol{right:12px}#overlay > #hbcolL{left:12px}
+  #overlay.off > #hbcolL{display:none}
+  #hbcolL > *{position:absolute!important;left:0!important;right:auto!important;width:44px!important;height:44px!important;margin:0!important;font-size:19px!important;box-sizing:border-box}
+  #hbcolL > #homeBdg{top:0!important}
+  #hbcolL > #homeMus{top:58px!important}
+  #overlay > .hbub:empty{display:none}
+  #hbcol > #homeDr{border-radius:50%;background:var(--panel);border:2px solid var(--line);border-bottom-width:4px;color:var(--text);line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-sizing:border-box;overflow:visible}
+  #hbcol > #homeDr:active{transform:translateY(2px);border-bottom-width:2px}
+  #overlay > #homeProf{max-width:calc(100% - 128px)}
+  #overlay.off > #hbcol{display:none}
+  #hbcol > *{position:absolute!important;left:0!important;right:auto!important;width:44px!important;height:44px!important;margin:0!important;font-size:19px!important;box-sizing:border-box}
+  #hbcol > #homeSet{top:0!important}
+  #hbcol > #homeDr{top:58px!important}
+  #hbcol > #homeAd{top:116px!important}
+  #hbcol > #homeDr[style*="none"] ~ #homeAd{top:58px!important}
+  #overlay.hb-short #hbcol,#overlay.hb-short #hbcol > *,#overlay.hb-short #hbcolL,#overlay.hb-short #hbcolL > *{width:40px!important;height:40px!important;flex-basis:40px}
+  #overlay.hb-short #hbcol > #homeDr,#overlay.hb-short #hbcolL > #homeMus{top:52px!important}#overlay.hb-short #hbcol > #homeAd{top:104px!important}
+  .vswrap{position:relative;display:flex;width:100%}
+  .vswrap #vsBtn.vsplay{flex:1;width:100%;padding-left:62px;padding-right:62px}
+  .vswrap > #homeHist{position:absolute;right:3px;top:3px;bottom:8px;left:auto;width:56px;height:auto;border:0;border-left:2px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:0 9px 9px 0;
+    background:rgba(0,0,0,.18);color:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;z-index:2;box-shadow:none;cursor:pointer}
+  .vswrap > #homeHist span{font-size:19px;line-height:1}
+  .vswrap > #homeHist small{font:700 10px/1 var(--head);letter-spacing:.5px;text-transform:uppercase;opacity:.85}
+  .vswrap > #homeHist:active{transform:none;background:rgba(0,0,0,.3)}
 </style>
 </head>
 <body class="theme-wood">
@@ -6769,6 +6818,9 @@ var T3 = (function(){
       hp.parentNode.insertBefore(row, hp.nextSibling);
       var bd = document.createElement('button'); bd.id = 'homeBdg'; bd.setAttribute('aria-label', 'Badges');
       bd.onclick = badgesOpen;
+      var dr = document.createElement('button'); dr.id = 'homeDr'; dr.type = 'button'; dr.setAttribute('aria-label', 'Daily rewards'); dr.style.display = 'none';
+      dr.onclick = function(){ if (!spinning) drOpen(); };
+      row.appendChild(dr);
       var hh = $('homeHist'); if (hh) row.appendChild(hh);
       row.appendChild(bd);
       var mu = document.createElement('button'); mu.id = 'homeMus'; mu.type = 'button'; mu.setAttribute('aria-label', 'Music');
@@ -6787,7 +6839,27 @@ var T3 = (function(){
       gm.onclick = function(e){ e.stopPropagation(); if (state !== 'idle') return; $('modeScreen').classList.add('open'); };
       w.appendChild(gm);
     }
-    goModeUpd(); bdgUpd(); adBubUpd();
+    goModeUpd(); bdgUpd(); adBubUpd(); homeLayout3();
+  }
+  /* home layout: daily bubble and the ad bubble stack under Settings, away from Play and Versus; match history is a side button on Versus, like the mode button on Play */
+  function homeLayout3(){
+    var row = $('hbub'), hs = $('homeSet'), dr = $('homeDr'), ad = $('homeAd'), hh = $('homeHist'), vb = $('vsBtn');
+    if (row && hs && !$('hbcol')){
+      var col = document.createElement('div'); col.id = 'hbcol';
+      row.parentNode.insertBefore(col, row.nextSibling); col.appendChild(hs); if (dr) col.appendChild(dr); if (ad) col.appendChild(ad);
+    }
+    var bd = $('homeBdg'), mu = $('homeMus'), ov = $('overlay');
+    if (ov && !$('hbcolL')){
+      var cl = document.createElement('div'); cl.id = 'hbcolL'; ov.insertBefore(cl, $('homeProf'));
+      if (bd) cl.appendChild(bd); if (mu) cl.appendChild(mu);
+    }
+    try { hbubPos(); } catch(e){}
+    if (vb && hh && vb.parentNode && !vb.parentNode.classList.contains('vswrap')){
+      var w = document.createElement('div'); w.className = 'vswrap';
+      vb.parentNode.insertBefore(w, vb); w.appendChild(vb); w.appendChild(hh);
+      hh.onclick = function(e){ e.stopPropagation(); if (state !== 'idle') return; roomShow('history', {from: 'home'}); };
+      homeHistUpd();
+    }
   }
   function adBubUpd(){
     var a = $('homeAd'); if (!a) return;
@@ -7747,6 +7819,7 @@ var T3 = (function(){
       var o = ov.getBoundingClientRect(), p = hp.getBoundingClientRect(); if (!p.height || !o.height) return;
       var top = Math.round((hp.offsetParent === ov ? hp.offsetTop + hp.offsetHeight : p.bottom - o.top + ov.scrollTop) + Math.max(10, Math.min(28, o.height * .025)));
       if (top > 20) ov.style.setProperty('--hbT', top + 'px');
+      if (hp.offsetParent === ov){ ov.style.setProperty('--hpT', hp.offsetTop + 'px'); ov.style.setProperty('--hpH', hp.offsetHeight + 'px'); }
       ov.classList.toggle('hb-short', o.height < 620);
     } catch(e){}
   }
@@ -7981,12 +8054,15 @@ var T3 = (function(){
     return Math.floor(ms / 36e5) + 'h ' + Math.floor(ms % 36e5 / 6e4) + 'm';
   }
   function drBadge(){
-    var t = $('drTab'); if (!t) return;
-    t.style.display = drSt ? '' : 'none';
-    t.querySelector('i').textContent = drSt && drSt.ready ? '!' : '';
+    var t = $('drTab'); if (t) t.style.display = 'none';   // daily rewards moved to a bubble on the home screen
+    var b = $('homeDr'); if (!b) return;
+    b.style.display = drSt ? '' : 'none';
+    if (!drSt) return;
+    b.innerHTML = '🎁' + (drSt.ready ? '<i>!</i>' : '') + (drSt.streak > 0 ? '<small>🔥' + drSt.streak + '</small>' : '');
+    b.classList.toggle('ready', !!drSt.ready);
   }
   function drCheck(auto){
-    if (!tgInit()) return;
+    if (!tgInit()){ if (window.__mbDrMock && !drSt){ drSt = window.__mbDrMock; drSt.at = Date.now(); drBadge(); } return; }
     lbCall({action: 'daily'}).then(function(j){
       if (!j || typeof j.i !== 'number') return;
       drSt = j; drSt.at = Date.now(); drBadge();
@@ -8051,6 +8127,24 @@ var T3 = (function(){
   setTimeout(function(){ drCheck(true); }, 3400);
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) drCheck(false); });
   function esc2(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  // one rank row: the player's box world behind it, picture, name, flag, the box they scored with, score
+  function rkRowPf(r){
+    var pf = r.pf || {}, sk = null; try { sk = pf.sk ? skinById(pf.sk) : null; } catch(e){}
+    if (!sk || sk.id !== pf.sk) sk = null;
+    var pic = pf.pk ? '/pic/' + pf.pk + (pf.pv ? '?v=' + pf.pv : '') : picOf(pf), nm = String(r.name || 'Player');
+    return {sk: sk, fin: pf.fn || 'std', pic: pic, cc: ccOk(pf.cc), init: (nm.trim().charAt(0) || '?').toUpperCase(), hue: nameHash(nm) % 360};
+  }
+  function rkRow(r){
+    var x = rkRowPf(r), medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank;
+    var av = x.pic && /^(\/pic\/[A-Za-z0-9]+(\?v=[A-Za-z0-9]+)?|https:\/\/[^"'\s()\\]+|data:image\/[^"'\s()\\]+)$/.test(x.pic)
+      ? '<span class="rkav" style="background-image:url(\'' + x.pic + '\')"></span>'
+      : '<span class="rkav" style="background-color:hsl(' + x.hue + ',55%,42%)">' + esc2(x.init) + '</span>';
+    var bg = x.sk ? '<span class="tbgw theme-' + (x.sk.themeCls || x.sk.id) + '"><i class="tbg"></i></span>' : '<span class="tbgw"><i class="tbg"></i></span>';
+    var box = x.sk ? '<span class="rkbx">' + featItem(x.sk.id, x.fin, 24) + '</span>' : '';
+    return '<div class="rkrow rk2' + (r.me ? ' me' : '') + '">' + bg + '<b class="rkn">' + medal + '</b>' + av +
+      '<span class="rknm"><b>' + esc2(r.name) + (x.cc ? ' ' + flagOf(x.cc) : '') + '</b>' + (x.sk ? '<small>' + esc2(x.sk.name) + '</small>' : '') + '</span>' +
+      box + '<b class="rksc">' + Number(r.score || 0).toLocaleString() + '</b></div>';
+  }
   function rkRender(j){
     var body = $('rankBody'), me = $('rankMe');
     $('rankTotal').textContent = j.total ? j.total + ' players' : '';
@@ -8063,6 +8157,7 @@ var T3 = (function(){
   }
   function rkLoad(){
     var my = ++rkSeq, body = $('rankBody');
+    if (!tgInit() && window.__mbLbMock){ rkRender(window.__mbLbMock(rkMode)); return; }
     if (!tgInit()){ $('rankMe').textContent = rkMine(rkMode) > 0 ? (rkMode === 'daily' || rkSpan === 'day' ? 'Your best today: ' : 'Your best: ') + rkMine(rkMode).toLocaleString() : ''; $('rankTotal').textContent = ''; body.innerHTML = '<div class="rkempty">Ranks work inside Telegram.<br>Open the game from the bot to compete.</div>'; return; }
     body.innerHTML = '<div class="rkempty">Loading…</div>';
     var mine = rkMine(rkMode), key = rkKey(rkMode);
@@ -10517,7 +10612,7 @@ var T3 = (function(){
   function homeHistUpd(){
     var b = $('homeHist'); if (!b) return;
     var n = vsHist().length, nw = false; try { nw = localStorage.getItem(HNEW_KEY) === '1'; } catch(e){}
-    b.innerHTML = '📜';
+    b.innerHTML = b.parentNode && b.parentNode.classList.contains('vswrap') ? '<span>📜</span><small>History</small>' : '📜';
     b.classList.remove('new');
   }
   function homeSetup(){

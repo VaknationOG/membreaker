@@ -313,9 +313,62 @@ export async function tg(req, env, now = Date.now()){
   return new Response('ok');
 }
 
+/* ---------- Versus relay: both phones talk through this server instead of straight to each other,
+   so a match connects on any network. One Relay object per player id: the player who owns the id
+   listens on it ("host"), others dial in ("dial"), and messages are passed along both ways. ---------- */
+const RELAY_ID = /^[A-Za-z0-9_-]{1,64}$/, RELAY_MAX = 200000;
+export class Relay {
+  constructor(state, env){ this.host = null; this.dial = new Map(); this.n = 0; }
+  async fetch(req){
+    const u = new URL(req.url), role = u.searchParams.get('r'), from = String(u.searchParams.get('from') || '').slice(0, 64);
+    const pair = new WebSocketPair(), cli = pair[0], ws = pair[1];
+    ws.accept();
+    const say = (s, o) => { try { s.send(JSON.stringify(o)); } catch (e) {} };
+    const shut = s => { try { s.close(1000, 'bye'); } catch (e) {} };
+    const read = ev => { if (typeof ev.data !== 'string' || ev.data.length > RELAY_MAX) return null; try { return JSON.parse(ev.data); } catch (e) { return null; } };
+    if (role === 'host'){
+      if (this.host){ say(ws, {e: 'error', type: 'unavailable-id'}); shut(ws); return new Response(null, {status: 101, webSocket: cli}); }
+      this.host = ws; say(ws, {e: 'open'});
+      ws.addEventListener('message', ev => {
+        const m = read(ev); if (!m) return;
+        const d = this.dial.get(m.c); if (!d) return;
+        if (m.x){ this.dial.delete(m.c); say(d, {e: 'close'}); shut(d); return; }
+        if ('d' in m) say(d, {e: 'data', d: m.d});
+      });
+      const gone = () => {
+        if (this.host !== ws) return;
+        this.host = null;
+        for (const d of this.dial.values()){ say(d, {e: 'close'}); shut(d); }
+        this.dial.clear();
+      };
+      ws.addEventListener('close', gone); ws.addEventListener('error', gone);
+    } else {
+      if (!this.host){ say(ws, {e: 'error', type: 'peer-unavailable'}); shut(ws); return new Response(null, {status: 101, webSocket: cli}); }
+      const c = ++this.n; this.dial.set(c, ws);
+      say(this.host, {e: 'conn', c, from});
+      say(ws, {e: 'open'});
+      ws.addEventListener('message', ev => {
+        const m = read(ev); if (!m || !this.host || !this.dial.has(c)) return;
+        if (m.x){ this.dial.delete(c); say(this.host, {e: 'close', c}); shut(ws); return; }
+        if ('d' in m) say(this.host, {e: 'data', c, d: m.d});
+      });
+      const gone = () => { if (!this.dial.has(c)) return; this.dial.delete(c); if (this.host) say(this.host, {e: 'close', c}); };
+      ws.addEventListener('close', gone); ws.addEventListener('error', gone);
+    }
+    return new Response(null, {status: 101, webSocket: cli});
+  }
+}
+
 export default {
   async fetch(req, env){
     const p = new URL(req.url).pathname;
+    if (p === '/ws'){
+      if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('websocket only', {status: 426});
+      if (!env.RELAY) return new Response('relay not set up', {status: 503});
+      const id = new URL(req.url).searchParams.get('id') || '';
+      if (!RELAY_ID.test(id)) return new Response('bad id', {status: 400});
+      return env.RELAY.get(env.RELAY.idFromName(id)).fetch(req);
+    }
     try {
       if (p === '/api'){
         if (req.method !== 'POST') return new Response('POST only', {status: 405});

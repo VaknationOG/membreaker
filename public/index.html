@@ -8553,8 +8553,80 @@ var T3 = (function(){
   /* ---------- Versus: live 1-vs-1 over PeerJS (peer to peer) ---------- */
   var vs = null, vsPeer = null, vsConn = null, vsTimer = null, vsCfg = null, vsHi = null;
   var PEER_SRCS = ['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+  /* Versus goes through our own server (/ws relay), so two phones connect on any network. It acts like
+     PeerJS (Peer, connect, connection, open, data, close, error types), so the rest of Versus is unchanged. */
+  function mbRelayPeer(){
+    function Em(){ this._h = {}; }
+    Em.prototype.on = function(e, f){ (this._h[e] = this._h[e] || []).push(f); return this; };
+    Em.prototype._emit = function(e, a){ (this._h[e] || []).slice().forEach(function(f){ try { f(a); } catch(x){ setTimeout(function(){ throw x; }, 0); } }); };
+    function url(q){ return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?' + q; }
+    function rid(){ return 'mb' + Math.random().toString(36).slice(2, 12); }
+    function err(t){ var e = new Error(t); e.type = t; return e; }
+    function tx(ws, o){ try { if (ws.readyState === 1) ws.send(JSON.stringify(o)); } catch(e){} }
+    function Conn(other, send, close){ Em.call(this); this.peer = other; this.open = false; this._send = send; this._close = close; this._q = []; this._dead = false; }
+    Conn.prototype = Object.create(Em.prototype);
+    Conn.prototype.send = function(d){ if (this.open) this._send(d); };
+    Conn.prototype.close = function(){ if (this._dead) return; this._dead = true; this.open = false; try { this._close(); } catch(e){} this._emit('close'); };
+    Conn.prototype._opened = function(){ if (this._dead || this.open) return; this.open = true; this._emit('open'); var q = this._q || []; this._q = null; for (var i = 0; i < q.length && !this._dead; i++) this._emit('data', q[i]); };
+    Conn.prototype._data = function(d){ if (this._dead) return; if (!this.open){ if (this._q) this._q.push(d); return; } this._emit('data', d); };
+    Conn.prototype._gone = function(){ if (this._dead) return; this._dead = true; this.open = false; this._emit('close'); };
+    function Peer(id){
+      Em.call(this); var me = this;
+      this.id = id || rid(); this.open = false; this.destroyed = false; this._c = {}; this._dials = []; this._errd = false;
+      var ws; try { ws = new WebSocket(url('id=' + encodeURIComponent(this.id) + '&r=host')); } catch(e){ setTimeout(function(){ me._err('network'); }, 0); return; }
+      this._ws = ws;
+      this._ping = setInterval(function(){ tx(ws, {p: 1}); }, 25000);
+      ws.onmessage = function(ev){
+        var m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+        if (m.e === 'open'){ me.open = true; me._emit('open', me.id); }
+        else if (m.e === 'error') me._err(m.type);
+        else if (m.e === 'conn'){
+          var cid = m.c, c = new Conn(m.from, function(d){ tx(ws, {c: cid, d: d}); }, function(){ tx(ws, {c: cid, x: 1}); });
+          me._c[cid] = c; me._emit('connection', c); setTimeout(function(){ c._opened(); }, 0);
+        }
+        else if (m.e === 'data'){ var c2 = me._c[m.c]; if (c2) c2._data(m.d); }
+        else if (m.e === 'close'){ var c3 = me._c[m.c]; if (c3){ delete me._c[m.c]; c3._gone(); } }
+      };
+      ws.onclose = function(){
+        clearInterval(me._ping);
+        if (me.destroyed) return;
+        var was = me.open; me.open = false;
+        Object.keys(me._c).forEach(function(k){ me._c[k]._gone(); }); me._c = {};
+        if (was) me._emit('disconnected'); else me._err('network');
+      };
+    }
+    Peer.prototype = Object.create(Em.prototype);
+    Peer.prototype._err = function(t){ if (this._errd || this.destroyed) return; this._errd = true; this._emit('error', err(t)); };
+    Peer.prototype.connect = function(other){
+      var me = this, ws, c;
+      try { ws = new WebSocket(url('id=' + encodeURIComponent(other) + '&r=dial&from=' + encodeURIComponent(me.id))); } catch(e){ ws = null; }
+      c = new Conn(other, function(d){ if (ws) tx(ws, {d: d}); }, function(){ if (ws){ tx(ws, {x: 1}); try { ws.close(); } catch(e){} } });
+      if (!ws){ setTimeout(function(){ var e = err('network'); me._emit('error', e); c._emit('error', e); c._gone(); }, 0); return c; }
+      this._dials.push(ws);
+      var ping = setInterval(function(){ tx(ws, {p: 1}); }, 25000);
+      ws.onmessage = function(ev){
+        var m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+        if (m.e === 'open') c._opened();
+        else if (m.e === 'data') c._data(m.d);
+        else if (m.e === 'close') c._gone();
+        else if (m.e === 'error'){ var e = err(m.type); me._emit('error', e); c._emit('error', e); c._gone(); }
+      };
+      ws.onclose = function(){ clearInterval(ping); if (!c.open && !c._dead){ var e = err('peer-unavailable'); me._emit('error', e); c._emit('error', e); } c._gone(); };
+      return c;
+    };
+    Peer.prototype.destroy = function(){
+      if (this.destroyed) return; this.destroyed = true; this.open = false; clearInterval(this._ping);
+      try { this._ws && this._ws.close(); } catch(e){}
+      this._dials.forEach(function(w){ try { w.close(); } catch(e){} });
+      var cs = this._c; this._c = {}; Object.keys(cs).forEach(function(k){ cs[k]._gone(); });
+      this._emit('close');
+    };
+    Peer.prototype.disconnect = Peer.prototype.destroy;
+    return Peer;
+  }
   function loadPeer(cb){
     if (window.Peer){ cb(true); return; }
+    if (window.WebSocket && /^https?:$/.test(location.protocol)){ window.Peer = mbRelayPeer(); window.__mbRelay = true; cb(true); return; }
     var i = 0;
     (function next(){
       if (i >= PEER_SRCS.length){ cb(false); return; }

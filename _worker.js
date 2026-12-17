@@ -200,11 +200,16 @@ export async function api(body, env, now = Date.now(), ip = ''){
     const done = s.last === day, cont = s.last === yest;
     const i = done ? s.i : cont ? (s.i + 1) % 7 : 0, streak = done || cont ? s.streak : 0;
     const next = Date.parse(day + 'T00:00:00Z') + 864e5 - now;
+    // day 7 skin: 1st full week Seventh Seal, 2nd Streak Flame, 3rd Gold Crate, then round again (wk = full weeks done, kept across resets)
+    const D7 = ['cal_seal', 'cal_flame', 'cal_crate'], wk = Number.isInteger(s.wk) && s.wk >= 0 ? s.wk : 0;
     if (body.claim && !done){
-      await kv.put(dk, JSON.stringify({i, last: day, streak: streak + 1}));
-      return J({claimed: true, i, streak: streak + 1, next, ready: false});
+      const nwk = i === 6 ? wk + 1 : wk;
+      await kv.put(dk, JSON.stringify({i, last: day, streak: streak + 1, wk: nwk}));
+      const out = {claimed: true, i, streak: streak + 1, next, ready: false, d7: D7[wk % 3]};
+      if (i === 6) out.skin = D7[wk % 3];
+      return J(out);
     }
-    return J({ready: !done, i, streak, next});
+    return J({ready: !done, i, streak, next, d7: done && i === 6 ? D7[(wk + 2) % 3] : D7[wk % 3]});
   }
   if (a === 'redeem') return redeem(body, user, kv, now);
   { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk}; }   // the name set in the game, if any

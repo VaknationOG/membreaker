@@ -831,7 +831,7 @@
   .rkrow{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:15px}
   .rkrow.me{border-color:var(--accent,#fff)}
   .rkrow b:first-child{width:34px;text-align:center;font-family:var(--head)}
-  .rkrow span{flex:1;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  .rkrow:not(.rk2) span{flex:1;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
   .rkempty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
   #rankDay{margin:0 12px 8px;padding:10px 12px;border-radius:14px;border:2px solid #ff3b30;background:linear-gradient(135deg,rgba(255,59,48,.18),rgba(255,59,48,.04));display:flex;align-items:center;gap:10px;flex:none}
   #rankDay .cic{width:40px;height:40px;flex:none;display:block}
@@ -848,6 +848,26 @@
   #rankDay .cic svg{width:100%;height:100%}
   #rankDay b{display:block;font-family:var(--head);text-transform:uppercase;letter-spacing:1px;font-size:13px;color:var(--text)}
   #rankDay small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  #rankDay{padding:7px 12px}
+  #rankDay .cic{width:30px;height:30px}
+  #rankDrops{position:absolute;right:14px;bottom:18px;z-index:8;width:56px;height:56px;border-radius:50%;background:var(--panel);border:2px solid #ff3b30;border-bottom-width:4px;color:#fff;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 6px 16px rgba(0,0,0,.55),0 0 14px rgba(255,59,48,.35)}
+  #rankDrops small{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);padding:1px 7px;border-radius:8px;background:#ff3b30;border:1.5px solid #000;font:700 10px/14px var(--head);text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;color:#fff}
+  #dropSheet{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.62);display:flex;align-items:flex-end}
+  #dropSheet.off{display:none}
+  #dropSheet .dsbox{width:100%;max-height:88%;overflow-y:auto;background:var(--bg);border-top:2px solid var(--line);border-radius:22px 22px 0 0;padding:14px 14px 96px;box-shadow:0 -10px 30px rgba(0,0,0,.6)}
+  #dropSheet .dshd{display:flex;align-items:center;gap:10px}
+  #dropSheet .dshd b{font:700 20px var(--head);text-transform:uppercase;letter-spacing:2px}
+  #dropSheet .dshd span{flex:1;color:var(--muted);font-size:12px}
+  #dropSheet .dshd button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--text);font-size:16px;cursor:pointer}
+  .dsc{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px;border-radius:16px;border:2px solid var(--pc);border-bottom-width:5px;background:linear-gradient(135deg,color-mix(in srgb,var(--pc) 24%,transparent),rgba(0,0,0,.25))}
+  .dsc .dsp{width:76px;height:80px;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+  .dsc .dsr{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+  .dsc .dscs{display:flex;flex-wrap:wrap;gap:3px}
+  .dsc .dscs .cic{position:relative;width:38px;height:38px;display:block}
+  .dsc .dscs .cic svg{width:100%;height:100%}
+  .dsc .dscs .cic i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 18px var(--head);font-style:normal;color:#fff;text-shadow:0 2px 0 #000}
+  .dsc .dscr{padding:2px 9px;border-radius:10px;background:#ffd24a;border:2px solid #000;color:#1b1300;font:800 13px var(--head)}
+  .dsc small{color:#d6dae3;font-size:11px}
   .sk-top{display:flex;align-items:center;gap:10px;padding:12px 12px 8px}
   .sk-top h2{margin:0;flex:1;font-family:var(--head);font-weight:700;letter-spacing:3px;text-transform:uppercase;font-size:22px}
   .sk-top span{text-align:right;line-height:1.35;font-family:var(--head);text-transform:uppercase;letter-spacing:1.5px;font-size:11px;color:var(--muted)}
@@ -2501,7 +2521,9 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   .tb b{font-size:12px;font-weight:700;letter-spacing:1.2px}
   .tb.on{background:linear-gradient(#3b1517,#1f0a0c);box-shadow:inset 0 0 0 2px #ff3b30,0 0 16px rgba(255,59,48,.35);color:#fff}
   .tb.on span{filter:none;transform:scale(1.12)}
-  .tb[data-tab="play"]{flex:1.1;justify-content:flex-end;background:none!important;box-shadow:none!important}
+  .tb{flex:1 1 0;min-width:0}
+  .tb b{white-space:nowrap;font-size:11px;letter-spacing:.5px}
+  .tb[data-tab="play"]{flex:1 1 0;justify-content:flex-end;background:none!important;box-shadow:none!important}
   .tb[data-tab="play"] span{position:absolute;top:-30px;left:50%;width:66px;height:66px;margin-left:-33px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 30px/1 Oswald,sans-serif;color:#3a2500;padding-left:5px;box-sizing:border-box;background:radial-gradient(circle at 40% 30%,#fff2b0,#ffcc33 45%,#d99200);border:4px solid #14161c;box-shadow:0 5px 0 #8a5a00,0 8px 18px rgba(0,0,0,.6);transform:none!important}
   .tb[data-tab="play"].on span{box-shadow:0 5px 0 #8a5a00,0 0 0 3px #ffcc33,0 0 22px rgba(255,204,51,.6)}
   .tb[data-tab="play"] b{color:var(--pg,#ffcc33)}
@@ -2653,19 +2675,28 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   #homeDr.ready{border-color:#ffd24a;box-shadow:0 0 14px rgba(255,200,60,.55);animation:qBounce 1.4s ease-in-out infinite}
   body.rm #homeDr.ready{animation:none}
   /* ranks: each row is painted with that player's box world, with their picture, flag and the box they used */
-  .rkrow.rk2{position:relative;overflow:hidden;min-height:50px;padding:6px 10px 6px 6px;gap:8px;border-color:rgba(255,255,255,.16);border-bottom-width:4px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  .rkrow.rk2{position:relative;overflow:hidden;flex-shrink:0;min-height:50px;padding:6px 8px 6px 4px;gap:6px;border-color:rgba(255,255,255,.16);border-bottom-width:4px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
   .rkrow.rk2 > .tbgw{position:absolute;inset:0;z-index:0;border-radius:inherit}
   .rkrow.rk2 > .tbgw > .tbg::after{background:linear-gradient(90deg,rgba(8,9,13,.82),rgba(8,9,13,.45) 60%,rgba(8,9,13,.7))}
   .rkrow.rk2 > *:not(.tbgw){position:relative;z-index:1}
   .rkrow.rk2.me{border-color:var(--accent,#fff);box-shadow:0 0 0 2px var(--accent,#fff),0 4px 12px rgba(0,0,0,.3)}
-  .rkrow.rk2 b.rkn{width:28px;flex:0 0 28px;text-align:center;font-family:var(--head);font-size:16px;text-shadow:0 1px 3px #000}
+  .rkrow.rk2 b.rkn{width:24px;flex:0 0 24px;text-align:center;font-family:var(--head);font-size:16px;text-shadow:0 1px 3px #000}
   .rkav{width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:2px solid #fff;background:#333 center/cover no-repeat;display:inline-flex;align-items:center;justify-content:center;font:700 16px var(--head);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.5)}
   .rkrow.rk2 .rknm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-  .rkrow.rk2 .rknm b{font:700 15px var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+  .rkrow.rk2 .rknm b{width:auto;text-align:left;font:700 15px/1.15 var(--head);white-space:normal;overflow-wrap:break-word;text-shadow:0 1px 3px #000}
+  .rkrow.rk2 .rknm small{display:flex;align-items:center;gap:4px}
+  .rkrow.rk2 .rknm .tbdg{width:16px;height:16px;flex:0 0 16px}
+  .rkrow.rk2 .rknm .rklg{font:700 11px var(--head);letter-spacing:.3px;white-space:nowrap}
+  .rkrow.rk2 .rknm b .flg{white-space:nowrap}
   .rkrow.rk2 .rknm small{font-size:11px;color:#d6dae3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
   .rkrow.rk2 .rkbx{flex:0 0 auto;display:inline-flex;perspective:300px}
   .rkrow.rk2 .rkbx .skc{transform:rotateX(-14deg) rotateY(-24deg)}
-  .rkrow.rk2 b.rksc{flex:0 0 auto;min-width:46px;text-align:right;font:800 17px var(--head);color:#ffd24a;text-shadow:0 2px 0 #000}
+  /* the old rank rows make every span stretch and clip; these rows' picture and box keep their own size and nothing is cut off */
+  .rkrow.rk2 > span.rkav{flex:0 0 34px;width:34px;height:34px;overflow:hidden;border-radius:50%;aspect-ratio:1/1;padding:0;box-sizing:border-box}
+  .rkrow.rk2 > span.rknm{flex:1 1 auto;min-width:0;overflow:hidden;white-space:normal}
+  .rkrow.rk2 > span.rkbx{flex:0 0 34px;width:34px;height:34px;overflow:visible;display:flex;align-items:center;justify-content:center;perspective:300px;white-space:normal;text-overflow:clip}
+  .rkrow.rk2 > span.tbgw{flex:none;overflow:hidden}
+  .rkrow.rk2 b.rksc{flex:0 0 auto;min-width:0;text-align:right;font:800 15px var(--head);color:#ffd24a;text-shadow:0 2px 0 #000}
   /* badges open on their own page, without the goal tabs */
   #goalScreen.bdg .gtabs,#goalScreen.bdg #plr{display:none}
   /* the equipped box's game background (the same theme rules that paint #board) behind the profile card and page */
@@ -3558,6 +3589,8 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
       <div id="rankDay" style="display:none"></div>
       <div id="rankMe"></div>
       <div id="rankBody"></div>
+      <button id="rankDrops" style="display:none" aria-label="Drops">🚚<small>Drops</small></button>
+      <div id="dropSheet" class="off"><div class="dsbox"><div class="dshd"><b>Drops</b><span id="dropLeft"></span><button id="dropX" aria-label="Close">✕</button></div><div id="dropBody"></div></div></div>
     </div>
 
     <div id="modeScreen">
@@ -7956,7 +7989,7 @@ var T3 = (function(){
         return j; }); });
   }
   function picVer(s){ var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); }
-  function rankPf(){ var a = myAv(), o = {cc: myCC() || undefined, sk: skin.id, fn: finId};
+  function rankPf(){ var a = myAv(), o = {cc: myCC() || undefined, sk: skin.id, fn: finId, tr: trophies()};
     if (a === 'tg') o.tg = 1; else if (a === 'up') o.pv = picVer(upPic()); else o.av = a;
     return o; }
   function lbSubmit(m, sc){ if (!tgInit() || !(sc > 0) || stats.cheated) return; lbCall({action: 'submit', mode: m, score: Math.floor(sc), ft: featPack()}).catch(function(){}); }
@@ -7989,13 +8022,36 @@ var T3 = (function(){
     var el = $('rankDay'), sp = $('rankSpan'); if (!el) return;
     if (sp){ sp.style.display = rkMode === 'daily' ? 'none' : ''; Array.prototype.forEach.call(sp.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.getAttribute('data-s') === rkSpan); }); }
     var ic = '<span class="cic">' + ((typeof CI !== 'undefined' && CI.wp) || '') + '</span>', t, s;
-    if (rkMode === 'daily'){ t = 'Daily challenge: no truck'; s = 'Reach level 3 in today\'s Daily for 500 scrap. Today\'s rule: ' + dailyRule() + '.'; }
+    var db = $('rankDrops'); if (db) db.style.display = rkMode !== 'daily' && rkSpan === 'day' ? '' : 'none';
+    if (rkMode === 'daily'){ t = 'Daily: no truck'; s = 'Level 3 = 500 scrap'; }
     else if (rkSpan !== 'day'){ el.style.display = 'none'; return; }
-    else if (rkMode === 'normal'){ t = 'Top 3 today get the big truck'; s = '1st: pick 5 of 9 cases, plus 100 scrap. 2nd: pick 3. 3rd: 1 random case. It waits in Cases, Dock. Ends in ' + dayLeft() + '.'; }
-    else { t = '1st place today gets a truck'; s = 'Pick 3 of 9 cases, all Rare or better. It waits in Cases, Dock. Ends in ' + dayLeft() + '.'; }
+    else if (rkMode === 'normal'){ t = 'Top 3 win a truck'; s = 'Ends in ' + dayLeft(); }
+    else { t = '1st wins a truck'; s = 'Ends in ' + dayLeft(); }
     el.style.display = '';
     el.innerHTML = ic + '<div><b>' + t + '</b><small>' + s + '</small></div>';
   }
+  // Drops: what today's top places win, drawn as the places and the cases
+  function dropPlace(n){
+    var c = ['#ffd24a', '#dfe5ef', '#e8a06a'][n - 1], d = ['#a8740a', '#7d8696', '#8e4f22'][n - 1], w = (settings.lang === 'uk' ? ['1-ШЕ', '2-ГЕ', '3-ТЄ'] : ['1ST', '2ND', '3RD'])[n - 1] + (settings.lang === 'uk' ? ' МІСЦЕ' : ' PLACE');
+    return '<svg class="dsp" viewBox="0 0 80 84"><path d="M20 0h15l9 24H29z" fill="#e23b4a"/><path d="M60 0H45l-9 24h15z" fill="#3b7de2"/>' +
+      '<circle cx="40" cy="38" r="23" fill="' + d + '"/><circle cx="40" cy="38" r="18.5" fill="' + c + '"/><circle cx="40" cy="38" r="18.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-dasharray="18 80"/>' +
+      '<text x="40" y="47" text-anchor="middle" font-family="Fredoka,Arial,sans-serif" font-weight="700" font-size="25" fill="' + d + '">' + n + '</text>' +
+      '<rect x="3" y="63" width="74" height="19" rx="7" fill="#0b0c10" stroke="' + c + '" stroke-width="2"/><text x="40" y="77" text-anchor="middle" font-family="Fredoka,Arial,sans-serif" font-weight="700" font-size="11.5" textLength="66" lengthAdjust="spacingAndGlyphs" fill="' + c + '">' + w + '</text></svg>';
+  }
+  function dropCase(k, q){ var c = caseById(k); return '<span class="cic" style="--cc:' + caseCol(c) + '">' + (CI[k] || '') + (q ? '<i>?</i>' : '') + '</span>'; }
+  function dropCard(n, ks, note, scr, q){
+    return '<div class="dsc" style="--pc:' + ['#ffd24a', '#cfd8e6', '#e0955a'][n - 1] + '">' + dropPlace(n) + '<div class="dsr">' + (scr ? '<span class="dscr">+' + scr + ' ⚙ scrap</span>' : '') +
+      '<div class="dscs">' + ks.map(function(k){ return dropCase(k, q); }).join('') + '</div><small>' + note + '</small></div></div>';
+  }
+  function dropOpen(){
+    var h = rkMode === 'normal'
+      ? dropCard(1, ['se', 'nc', 'sk', 'wp', 'ho'], 'Pick 5 of 9 cases', 100) + dropCard(2, ['cz', 'we', 'nc'], 'Pick 3 of 9 cases') + dropCard(3, ['cn'], '1 random case', 0, true)
+      : dropCard(1, ['nc', 'sk', 'wp'], 'Pick 3 of 9 cases, Rare or better');
+    $('dropBody').innerHTML = h; $('dropLeft').textContent = 'Ends in ' + dayLeft();
+    $('dropSheet').classList.remove('off');
+  }
+  (function(){ var b = $('rankDrops'), x = $('dropX'), sh = $('dropSheet'); if (b) b.onclick = function(){ try { sfx && sfx('tap'); } catch(e){} dropOpen(); };
+    if (x) x.onclick = function(){ sh.classList.add('off'); }; if (sh) sh.addEventListener('click', function(e){ if (e.target === sh) sh.classList.add('off'); }); })();
   function rkPrize(){
     if (!tgInit()) return;
     lbCall({action: 'prize'}).then(function(j){
@@ -8139,7 +8195,8 @@ var T3 = (function(){
     var pf = r.pf || {}, sk = null; try { sk = pf.sk ? skinById(pf.sk) : null; } catch(e){}
     if (!sk || sk.id !== pf.sk) sk = null;
     var pic = pf.pk ? '/pic/' + pf.pk + (pf.pv ? '?v=' + pf.pv : '') : picOf(pf), nm = String(r.name || 'Player');
-    return {sk: sk, fin: pf.fn || 'std', pic: pic, cc: ccOk(pf.cc), init: (nm.trim().charAt(0) || '?').toUpperCase(), hue: nameHash(nm) % 360};
+    var lg = ''; try { if (Number.isInteger(pf.tr) && pf.tr >= 0) lg = tierOf(pf.tr); } catch(e){}
+    return {lg: TIER_ART[lg] ? lg : '', sk: sk, fin: pf.fn || 'std', pic: pic, cc: ccOk(pf.cc), init: (nm.trim().charAt(0) || '?').toUpperCase(), hue: nameHash(nm) % 360};
   }
   function rkRow(r){
     var x = rkRowPf(r), medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank;
@@ -8147,9 +8204,9 @@ var T3 = (function(){
       ? '<span class="rkav" style="background-image:url(\'' + x.pic + '\')"></span>'
       : '<span class="rkav" style="background-color:hsl(' + x.hue + ',55%,42%)">' + esc2(x.init) + '</span>';
     var bg = x.sk ? '<span class="tbgw theme-' + (x.sk.themeCls || x.sk.id) + '"><i class="tbg"></i></span>' : '<span class="tbgw"><i class="tbg"></i></span>';
-    var box = x.sk ? '<span class="rkbx">' + featItem(x.sk.id, x.fin, 24) + '</span>' : '';
+    var box = x.sk ? '<span class="rkbx">' + featItem(x.sk.id, x.fin, 23) + '</span>' : '';
     return '<div class="rkrow rk2' + (r.me ? ' me' : '') + '">' + bg + '<b class="rkn">' + medal + '</b>' + av +
-      '<span class="rknm"><b>' + esc2(r.name) + (x.cc ? ' ' + flagOf(x.cc) : '') + '</b>' + (x.sk ? '<small>' + esc2(x.sk.name) + '</small>' : '') + '</span>' +
+      '<span class="rknm"><b>' + esc2(r.name) + (x.cc ? ' ' + flagOf(x.cc) : '') + '</b>' + (x.lg || x.sk ? '<small>' + (x.lg ? tierBadge(x.lg) + '<span class="rklg" style="color:' + TIER_ART[x.lg].crate + '">' + x.lg + '</span>' : '') + (x.lg && x.sk ? ' · ' : '') + (x.sk ? esc2(x.sk.name) : '') + '</small>' : '') + '</span>' +
       box + '<b class="rksc">' + Number(r.score || 0).toLocaleString() + '</b></div>';
   }
   function rkRender(j){
@@ -8157,10 +8214,7 @@ var T3 = (function(){
     $('rankTotal').textContent = j.total ? j.total + ' players' : '';
     me.textContent = j.me ? 'You: #' + j.me.rank + ' · ' + j.me.score : 'You: not ranked yet';
     if (!j.top.length){ body.innerHTML = '<div class="rkempty">No scores yet. Be the first!</div>'; return; }
-    body.innerHTML = j.top.map(function(r){
-      var medal = r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank;
-      return '<div class="rkrow' + (r.me ? ' me' : '') + '"><b>' + medal + '</b><span>' + esc2(r.name) + featMini(featParse(r.ft), 12, 'ftmini') + '</span><b>' + r.score + '</b></div>';
-    }).join('');
+    body.innerHTML = j.top.map(rkRow).join('');
   }
   function rkLoad(){
     var my = ++rkSeq, body = $('rankBody');
@@ -10956,6 +11010,9 @@ var T3 = (function(){
     var a = {"Challenges": "Випробування", "Watch an ad for a case": "Перегляньте рекламу за кейс", "Music": "Музика", "Pages": "Сторінки", "A free gift is waiting": "Чекає безкоштовний подарунок", "Claim it in the Shop": "Заберіть у магазині", "Claim": "Забрати", "Menu music": "Музика в меню", "Lo-fi, boom bap, dark trap and funk beats on the main menu, a different song each time": "Лоу-фай, бум-беп, дарк-треп і фанк у головному меню, щоразу інша пісня", "Today": "Сьогодні", "All time": "За весь час", "Top 3 today get the big truck": "Топ-3 за сьогодні отримують велику вантажівку", "1st place today gets a truck": "1-ше місце сьогодні отримує вантажівку", "Daily challenge: no truck": "Щоденне випробування: без вантажівки", "Ranks work inside Telegram.": "Рейтинг працює в Telegram.", "Open the game from the bot to compete.": "Відкрийте гру через бота, щоб змагатися.", "Deal of the day": "Пропозиція дня", "Ends in": "Закінчується через", "Free": "Безкоштовно", "Daily rewards": "Щоденні нагороди", "Come back every day for bigger rewards": "Повертайтеся щодня по більші нагороди", "Streak 1 day": "Серія: 1 день", "Claimed": "Отримано", "Ready to claim!": "Можна забрати!", "Next reward in": "Наступна нагорода через", "Already claimed today": "Сьогодні вже отримано", "Couldn’t reach the server, try again": "Не вдалося з’єднатися із сервером, спробуйте ще раз", "1 case": "1 кейс", "+1 case": "+1 кейс", "Welcome gift": "Вітальний подарунок", "one time only": "лише один раз", "Welcome to MemBreaker": "Ласкаво просимо до MemBreaker", "Welcome! A free delivery is waiting at the dock": "Ласкаво просимо! На доку чекає безкоштовна доставка", "Your delivery is here": "Ваша доставка тут", "Open the dock": "Відкрити док", "Delivery waiting": "Доставка чекає", "Open a case to get your first box.": "Відкрийте кейс, щоб отримати першу коробку.", "Claim every day": "Забирайте щодня", "One time only": "Лише один раз", "Starter pack": "Стартовий набір", "Rare box": "Рідкісна коробка", "Boxes for scrap": "Коробки за брухт", "Buy cases": "Купити кейси", "Tap a price to buy": "Торкніться ціни, щоб купити", "Best value": "Найвигідніше", "Earn cases": "Заробити кейси", "Shelf": "Полиця", "Dock": "Док", "No cases yet": "Поки немає кейсів", "Get cases in the Shop, from bosses and from daily play.": "Кейси можна отримати в магазині, за босів і за щоденну гру.", "Go to Shop": "До магазину", "‹ Shelf": "‹ Полиця", "See the drops": "Що всередині", "Shake it to hear what's inside": "Потрусіть, щоб почути, що всередині", "Today's ranks": "Рейтинг дня", "No deliveries today": "Сьогодні доставок немає", "Play Normal": "Грати: Звичайний", "Leaderboard": "Таблиця лідерів", "Featured": "Обране", "Shown on your profile": "Показується у вашому профілі", "Featured on your profile": "Обране у вашому профілі", "Boxes": "Коробки", "Collectibles": "Колекційне", "Rarity": "Рідкість", "Case": "Кейс", "Name": "Назва", "Cover": "Обкладинка", "No boxes yet": "Поки немає коробок", "Search boxes or cases": "Пошук коробок або кейсів", "Same boards for everyone today": "Сьогодні в усіх однакові поля", "Today's best": "Рекорд дня", "Streak": "Серія", "Today's rule": "Правило дня", "3 → 1, highest number first": "3 → 1, спершу найбільше число", "1 → 3, lowest number first": "1 → 3, спершу найменше число", "A → C, letters instead of numbers": "A → C, літери замість чисел", "Boss gauntlet": "Випробування босами", "Best time": "Найкращий час", "Cleared": "Пройдено", "Clear it this week for a Boss case": "Пройдіть цього тижня й отримайте кейс босів", "Start": "Почати", "Your best": "Ваш рекорд", "Friend challenges": "Виклики друзям", "Send your last score, they play the same boards": "Надішліть свій останній рахунок, друг зіграє ті самі поля", "No challenges yet.": "Поки немає викликів.", "Friend challenge": "Виклик від друга", "Can you beat it?": "Зможете побити?", "+1 CASE ★": "+1 КЕЙС ★", "+2% score": "+2% очок", "+4% score and its own smash burst": "+4% очок і власний спалах удару", "+6% score, legendary smash burst, 1 in 5 cleared levels give bonus scrap": "+6% очок, легендарний спалах удару, кожен 5-й пройдений рівень дає бонусний брухт", "5 numbers, less time to memorise, decoys roam!": "5 чисел, менше часу на запам’ятовування, приманки рухаються!", "6 numbers, even less time, more decoys!": "6 чисел, ще менше часу, більше приманок!", "A tie": "Нічия", "A to Z": "Від A до Z", "A truck with 9 cases, all Rare or better. Pick 3.": "Вантажівка з 9 кейсами, усі рідкісні або краще. Виберіть 3.", "A truck with 9 cases. Pick 3.": "Вантажівка з 9 кейсами. Виберіть 3.", "A truck with 9 cases. Pick 5, plus 100 scrap.": "Вантажівка з 9 кейсами. Виберіть 5 й отримайте 100 брухту.", "One random case.": "Один випадковий кейс.", "Your truck is here": "Ваша вантажівка тут", "Delivery": "Доставка", "Season": "Сезон", "Rates": "Шанси", "Goldrush": "Золота лихоманка", "BONK!": "БАМ!", "FLUSH!": "ЗМИВ!", "KAPOW!": "БАХ!", "SPLAT!": "ЛЯП!", "SQUEAK!": "ПІ-ПІ!", "WHOOPS!": "ОЙ!", "IMPOSSIBLE?!": "НЕМОЖЛИВО?!", "Barn Sunrise": "Світанок у стодолі", "Beach Day": "Пляжний день", "Bell Tower": "Дзвіниця", "Black Box": "Чорна скринька", "Block Party": "Вулична вечірка", "Blossom Roof": "Квітучий дах", "Bomb Shelter": "Бомбосховище", "Bubble Bath": "Бульбашкова ванна", "Candy Shop": "Цукерня", "Clock Tower": "Годинникова вежа", "Concert Hall": "Концертна зала", "Construction Site": "Будмайданчик", "Crimson Carnival": "Багряний карнавал", "Crystal Cave": "Кришталева печера", "Desert Ruins": "Руїни в пустелі", "Echo Chamber": "Зала луни", "Event Horizon": "Горизонт подій", "Farm Meadow": "Луг на фермі", "Frozen Cave": "Крижана печера", "Frozen Forge": "Крижана кузня", "Giant’s Hill": "Пагорб велетня", "Grape Lagoon": "Виноградна лагуна", "Jazz Bar": "Джаз-бар", "Lava Works": "Лавовий завод", "Love Letter": "Любовний лист", "Moon Base": "Місячна база", "Mouse Hole": "Мишача нора", "Moving Day": "День переїзду", "Music Class": "Музичний клас", "Nightmare Hall": "Зала жахів", "Pirate Cove": "Піратська бухта", "Pumpkin Patch": "Гарбузове поле", "Rehearsal Room": "Репетиційна", "Rock Club": "Рок-клуб", "Server Room": "Серверна", "Sky Island": "Небесний острів", "Slime Lab": "Лабораторія слизу", "Snow Village": "Снігове село", "Space Station": "Космічна станція", "Spectral Fog": "Примарний туман", "Throne Vault": "Тронне сховище", "Treasure Vault": "Скарбниця", "Warehouse Smoke": "Дим на складі", "Zen Grove": "Дзен-гай", "The Echo": "Луна", "The Giant": "Велетень", "The Hive": "Вулик", "The Hive Queen": "Королева вулика", "Hive Queen": "Королева вулика", "The Matchmaker": "Сват", "The Metronome": "Метроном", "The Phantom": "Привид", "The Time Vault": "Сховище часу", "The Trickster": "Ошуканець", "Bomb Squad": "Сапери", "Smasher": "Розбивач", "Box Breaker": "Ламач коробок", "Brain Trainer": "Тренер мозку", "Memory Cadet": "Кадет пам’яті", "Memory Legend": "Легенда пам’яті", "Mind Master": "Майстер розуму", "Basic": "Базовий", "Dark": "Темний", "Collection": "Колекція", "Stats": "Статистика", "Smash": "Розбий", "Not finished": "Не завершено", "Claimed — back tomorrow": "Отримано — повертайтеся завтра", "Connected — waiting for the host…": "Підключено — чекаємо на господаря…", "Couldn’t load the connection library. Check your internet and try again.": "Не вдалося завантажити бібліотеку з’єднання. Перевірте інтернет і спробуйте ще раз.", "Couldn’t read that picture": "Не вдалося прочитати це зображення", "Couldn’t start versus here.": "Тут не вдалося почати дуель.", "First time at level 10 / 25 / 50 / 100: Seaside, Night City, Sky & Space, Holiday case": "Уперше на рівні 10 / 25 / 50 / 100: кейс «Узбережжя», «Нічне місто», «Небо й космос», «Свята»", "Gauntlet cleared! +1 Boss case": "Випробування пройдено! +1 кейс босів", "Gold coin — +1 case!": "Золота монета — +1 кейс!", "Gold coin! Tap it for a free case": "Золота монета! Торкніться її, щоб отримати безкоштовний кейс", "Here they come": "Ось вони", "I’m ready": "Я готовий", "Music is off": "Музику вимкнено", "Sound is off": "Звук вимкнено", "Pause music": "Пауза музики", "Play music": "Увімкнути музику", "No ads left today, more tomorrow": "Реклами на сьогодні більше немає, завтра буде ще", "Play a game first, then send your score": "Спершу зіграйте, потім надішліть рахунок", "Seasonal boxes can drop now (this session)": "Сезонні коробки тепер можуть випасти (цей сеанс)", "Smash A → Z in order · ×1.25 points.": "Розбивайте від A до Z по порядку · ×1.25 очок.", "Tap ▶ to play": "Торкніться ▶, щоб грати", "Tap ▶ to turn on": "Торкніться ▶, щоб увімкнути", "Thanks! +1 case": "Дякуємо! +1 кейс", "Weekly event: +1 Night City case": "Подія тижня: +1 кейс «Нічне місто»", "↩ Hard+: some rounds you repeat it BACKWARDS.": "↩ Складний+: у деяких раундах повторюйте НАВПАКИ.", "Early or late counts as a miss.": "Зарано чи запізно — це промах.", "TIME'S UP!": "ЧАС ВИЙШОВ!", "Bomb Squad — tap every bomb before its ring closes!": "Сапери — торкніться кожної бомби, поки кільце не закрилося!", "Synctap — tap the circles in order 1, 2, 3 as the ring closes. On a slider, drag along the path!": "Synctap — торкайтеся кругів по порядку 1, 2, 3, коли кільце закривається. На слайдері ведіть по доріжці!", "The Giant — remember where his cores are, then smash them after the shuffle!": "Велетень — запам’ятайте, де його ядра, і розбийте їх після перемішування!", "The Matchmaker — memorise the cards, then flip matching pairs!": "Сват — запам’ятайте карти, потім відкривайте пари!", "The Phantom — catch the ghost with the symbol shown on top!": "Привид — ловіть привида із символом угорі!", "The Phantom — catch the ghost with the symbol shown on top. It CHANGES!": "Привид — ловіть привида із символом угорі. Він ЗМІНЮЄТЬСЯ!", "PHASE 2": "ФАЗА 2", "PHASE 2 — TWO cores!": "ФАЗА 2 — ДВА ядра!", "STAGE 2": "ЕТАП 2", "PHASE 3": "ФАЗА 3", "PHASE 3 — faster shuffle!": "ФАЗА 3 — швидше перемішування!", "STAGE 3": "ЕТАП 3", "This week's Boss case collected": "Кейс босів цього тижня отримано", "This week's Night City case collected": "Кейс «Нічне місто» цього тижня отримано", "Mixing up a card you already saw costs a heart. Find every pair to win!": "Помилка з картою, яку ви вже бачили, коштує серце. Знайдіть усі пари, щоб перемогти!", "One box hides a star, then they all shuffle.": "Одна коробка ховає зірку, потім усі перемішуються.", "Numbered circles appear with a ring closing in on each.": "З’являються пронумеровані круги, і на кожному стискається кільце.", "Lights out: the numbers vanish. Drag to shine a light.": "Світло вимкнено: числа зникають. Ведіть пальцем, щоб підсвітити.", "Notes fall down the lanes.": "Ноти падають доріжками.", "Bugs carry numbers and crawl around.": "Жуки несуть числа й повзають довкола.", "All cards flash face-up for a moment — memorise them.": "Усі карти на мить відкриваються — запам’ятайте їх.", "Follow the box with the star.": "Стежте за коробкою із зіркою.", "Glowing cores show under some of his armor plates.": "Під деякими пластинами його броні світяться ядра.", "Lights on: memorise where each number is.": "Світло ввімкнено: запам’ятайте, де яке число.", "Memorise the cards!": "Запам’ятайте карти!", "Pads light up one by one — watch the order.": "Клавіші світяться по черзі — стежте за порядком.", "Smash the plate": "Розбийте плиту", "Squash them in order: 1, then 2, then 3…": "Чавіть їх по порядку: 1, потім 2, потім 3…", "Tap 1, 2, 3… from memory. ✗ DECOY boxes look just like the real ones – remember them! 3 stages, each harder.": "Торкайтеся 1, 2, 3… з пам’яті. ✗ Коробки-ПРИМАНКИ виглядають так само, як справжні, — запам’ятайте їх! 3 етапи, кожен складніший.", "Tap the ghost whose symbol is shown at the top.": "Торкніться привида, чий символ показано вгорі.", "Tap the lane just as a note touches the line.": "Торкайтеся доріжки саме тоді, коли нота торкається лінії.", "Tap them IN ORDER (1, 2, 3…) just as the ring fits the circle.": "Торкайтеся їх ПО ПОРЯДКУ (1, 2, 3…), саме коли кільце збігається з кругом.", "Tap them in any order — before the ring closes.": "Торкайтеся в будь-якому порядку — поки кільце не закрилося.", "Then flip two at a time to find matching pairs.": "Потім відкривайте по дві, щоб знайти пари.", "Then tap the same pads in the same order.": "Потім торкніться тих самих клавіш у тому самому порядку.", "When they stop, tap that box.": "Коли вони зупиняться, торкніться тієї коробки.", "Ghosts drift around, each with a symbol.": "Привиди пливуть довкола, кожен із символом.", "Bombs pop up, each with a shrinking ring.": "З’являються бомби, кожна зі стискальним кільцем.", "One tap per bomb. Be quick, the clock is short!": "Один дотик на бомбу. Швидше, часу мало!", "Shuffling…": "Перемішуємо…", "The plates cover up and SHUFFLE.": "Плити закриваються й ПЕРЕМІШУЮТЬСЯ.", "Two cards swapped — follow them!": "Дві карти помінялися — стежте за ними!"};
     for (var k in a) if (!UK.hasOwnProperty(k)) UK[k] = a[k];
   })();
+  (function(){ var a = {'Top 3 win a truck': 'Топ-3 виграють вантажівку', '1st wins a truck': '1-й виграє вантажівку', 'Daily: no truck': 'Щоденне: без вантажівки', 'Level 3 = 500 scrap': '3 рівень = 500 брухту', 'Drops': 'Нагороди',
+    'Pick 5 of 9 cases': 'Вибери 5 з 9 кейсів', 'Pick 3 of 9 cases': 'Вибери 3 з 9 кейсів', '1 random case': '1 випадковий кейс', 'Pick 3 of 9 cases, Rare or better': 'Вибери 3 з 9 кейсів, Рідкісні й краще', '+100 ⚙ scrap': '+100 ⚙ брухту'};
+    for (var k in a) if (!UK.hasOwnProperty(k)) UK[k] = a[k]; })();
   var UK_PRE = [
     ["Top 3 Normal scores today get the big truck: 1st picks 5 of 9 cases, 2nd picks 3, 3rd gets a random case. The best score in every other mode gets its own truck of Rare or better cases to pick 3 from. Ends in ", "Топ-3 звичайного режиму сьогодні отримують велику вантажівку: 1-й вибирає 5 з 9 кейсів, 2-й — 3, 3-й отримує випадковий кейс. Найкращий рахунок у кожному іншому режимі отримує власну вантажівку з рідкісними або кращими кейсами, з яких можна вибрати 3. Закінчується через "],
     ["1st: pick 5 of 9 cases, plus 100 scrap. 2nd: pick 3. 3rd: 1 random case. It waits in Cases, Dock. Ends in ", "1-й: вибирає 5 з 9 кейсів і 100 брухту. 2-й: вибирає 3. 3-й: 1 випадковий кейс. Чекає в Кейсах, на Доку. Закінчується через "],

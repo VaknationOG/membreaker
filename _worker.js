@@ -98,6 +98,7 @@ function cleanPf(pf, user, pk){
   if (typeof pf.cc === 'string' && /^[A-Z]{2}$/.test(pf.cc)) o.cc = pf.cc;
   if (typeof pf.sk === 'string' && /^[a-z0-9_]{1,24}$/.test(pf.sk)) o.sk = pf.sk;
   if (typeof pf.fn === 'string' && /^[a-z0-9_]{1,16}$/.test(pf.fn)) o.fn = pf.fn;
+  if (Number.isInteger(pf.tr) && pf.tr >= 0 && pf.tr <= 99999) o.tr = pf.tr;   // Versus trophies, for the league title
   if (pf.tg && user.photo) o.ph = user.photo;                                    // the photo comes from Telegram's signed sign-in, never from the page
   else if (Number.isInteger(pf.av) && pf.av >= 0 && pf.av < 200) o.av = pf.av;
   else if (typeof pf.pv === 'string' && /^[a-z0-9]{1,16}$/.test(pf.pv)){ o.pk = pk; o.pv = pf.pv; }

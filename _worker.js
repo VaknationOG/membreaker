@@ -109,13 +109,36 @@ async function unlock(body, env, ip, now){
   return J({ok: false}, 403);
 }
 
+/* ---------- gift codes: only each code's hash is kept here; a player can use each code once; gives cases only ---------- */
+const GIFTS = {
+  '89c43453b64558719e7147c62cc1c0fa7f5abf450f9b71066da6be47cd9b920d': {inv: {cn: 10, cz: 10, se: 10, we: 10, nc: 10, sk: 10, ho: 10, wp: 10, bs: 10}},
+  '62f0f67683a43736f753e945201902346b52d18bf1f5d4b6cbceb7b06909f392': {inv: {cn: 1, cz: 1, se: 1}}
+};
+async function redeem(body, user, kv, now){
+  const tk = 'gtry-' + user.id, tr = (await kv.get(tk, 'json')) || {n: 0, t: now};
+  if (now - tr.t > 600e3){ tr.n = 0; tr.t = now; }
+  if (tr.n >= 8) return J({error: 'wait'}, 429);
+  const code = String((body && body.code) || '').replace(/\s+/g, '').toUpperCase().slice(0, 32);
+  const h = code ? await sha256hex('mbgift:' + code) : '', g = Object.prototype.hasOwnProperty.call(GIFTS, h) ? GIFTS[h] : null;
+  if (!g){ tr.n++; await kv.put(tk, JSON.stringify(tr), {expirationTtl: 900}); return J({error: 'code'}, 404); }
+  const id = h.slice(0, 16);
+  const out = await rmw(kv, 'gift-' + user.id, d => {
+    d.u = d.u || [];
+    if (d.u.indexOf(id) >= 0) return {data: d, write: false, used: true};
+    d.u.push(id); d.t = now; return {data: d, used: false};
+  });
+  if (out.used) return J({error: 'used'}, 409);
+  return J({inv: g.inv});
+}
+
 export async function api(body, env, now = Date.now(), ip = ''){
   const token = env.BOT_TOKEN, kv = env.DB;
   if (body && body.action === 'unlock') return unlock(body, env, ip, now);
-  const user = await verifyInit(body && body.initData, token, undefined, now);
+  let user = await verifyInit(body && body.initData, token, undefined, now);
   if (!user) return J({error: 'auth'}, 401);
   const a = body.action;
   if (a === 'whoami') return J({id: user.id, admin: !!env.ADMIN_ID && String(env.ADMIN_ID).trim() === user.id});
+  if (a === 'invoice' && env.TEST) return J({error: 'test'}, 403);   // the test copy never sells anything
   if (a === 'invoice'){
     const item = shopItem(body.item, now); if (!item) return J({error: 'item'}, 400);
     if (item.once){
@@ -162,6 +185,34 @@ export async function api(body, env, now = Date.now(), ip = ''){
     mine.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.mode === 'normal' ? -1 : 1);
     return J({prizes: mine});
   }
+  if (a === 'welcome'){
+    // the welcome delivery: given once per account, new and existing players alike
+    const wk = 'wel-' + user.id;
+    if (await kv.get(wk)) return J({welcome: false});
+    await kv.put(wk, String(now));
+    return J({welcome: true});
+  }
+  if (a === 'daily'){
+    // daily rewards: one claim per UTC day, 7 days; a missed day pauses the streak (the next claim carries on where it stopped)
+    const dk = 'dly-' + user.id, day = new Date(now).toISOString().slice(0, 10), yest = new Date(now - 864e5).toISOString().slice(0, 10);
+    let s = null; try { s = JSON.parse(await kv.get(dk) || 'null'); } catch(e){ s = null; }
+    if (!s || typeof s.i !== 'number') s = {i: -1, last: '', streak: 0};
+    const done = s.last === day, cont = !!s.last;
+    const i = done ? s.i : cont ? (s.i + 1) % 7 : 0, streak = done || cont ? s.streak : 0;
+    const next = Date.parse(day + 'T00:00:00Z') + 864e5 - now;
+    // day 7 skin: 1st full week Seventh Seal, 2nd Streak Flame, 3rd Gold Crate, then round again (wk = full weeks done)
+    const D7 = ['cal_seal', 'cal_flame', 'cal_crate'], wk = Number.isInteger(s.wk) && s.wk >= 0 ? s.wk : 0;
+    if (body.claim && !done){
+      const nwk = i === 6 ? wk + 1 : wk;
+      await kv.put(dk, JSON.stringify({i, last: day, streak: streak + 1, wk: nwk}));
+      const out = {claimed: true, i, streak: streak + 1, next, ready: false, d7: D7[wk % 3]};
+      if (i === 6) out.skin = D7[wk % 3];
+      return J(out);
+    }
+    return J({ready: !done, i, streak, next, d7: done && i === 6 ? D7[(wk + 2) % 3] : D7[wk % 3]});
+  }
+  if (a === 'redeem') return redeem(body, user, kv, now);
+  { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk}; }   // the name set in the game, if any
   if (!modeOk(body.mode, now)) return J({error: 'mode'}, 400);
   const key = 'lb-' + body.mode;
   if (a === 'submit'){
@@ -178,21 +229,55 @@ export async function api(body, env, now = Date.now(), ip = ''){
     }
     return J(view(data, user.id));
   }
-  if (a === 'top') return J(view(await getJ(kv, key), user.id));
+  if (a === 'top'){
+    const data = await getJ(kv, key), old = data[user.id];
+    if (old && old.n !== user.name){ old.n = user.name; await kv.put(key, JSON.stringify(data)); }   // a renamed player shows the new name right away
+    return J(view(data, user.id));
+  }
   return J({error: 'action'}, 400);
+}
+
+/* ---------- bot texts: the welcome with big buttons, the profile texts, and how to play ---------- */
+const BOT_TXT = {
+  en: {
+    short: 'Remember the numbers, smash the boxes. Bosses, Versus and cases. Tap ▶ Play.',
+    about: '🧠 MemBreaker is a memory game.\n\nNumbers flash on the boxes, then hide. Smash them in order from memory. Beat the bosses, race friends in Versus, open cases for new box skins and climb the daily leaderboard.\n\nTap START, then ▶ Play.',
+    hello: '🧠 Welcome to MemBreaker!\n\nNumbers flash on the boxes, then hide. Smash them 1, 2, 3… from memory before they get you.\n\nTap ▶ Play to start.',
+    howto: '📖 How to play\n\n1. Watch the numbers on the boxes.\n2. They hide. Tap the boxes in order: 1, 2, 3…\n3. Each level adds boxes. A wrong tap costs a life.\n\nWin cases for new box skins, beat the bosses and take on a friend in Versus.',
+    play: '▶ Play MemBreaker', how: '📖 How to play', invite: '👥 Invite a friend', share: 'Can you remember more boxes than me? 🧠'
+  },
+  uk: {
+    short: 'Запам’ятай числа, розбий коробки. Боси, Версус і кейси. Тисни ▶ Грати.',
+    about: '🧠 MemBreaker — гра на пам’ять.\n\nНа коробках з’являються числа, а потім ховаються. Розбивай їх по порядку з пам’яті. Перемагай босів, змагайся з друзями у Версусі, відкривай кейси з новими скінами й піднімайся в щоденному рейтингу.\n\nНатисни START, а потім ▶ Грати.',
+    hello: '🧠 Вітаємо в MemBreaker!\n\nНа коробках з’являються числа, а потім ховаються. Розбий їх по порядку 1, 2, 3… з пам’яті.\n\nНатисни ▶ Грати, щоб почати.',
+    howto: '📖 Як грати\n\n1. Запам’ятай числа на коробках.\n2. Вони ховаються. Тисни на коробки по порядку: 1, 2, 3…\n3. Кожен рівень додає коробки. Помилка коштує життя.\n\nВигравай кейси з новими скінами, перемагай босів і викликай друга у Версус.',
+    play: '▶ Грати в MemBreaker', how: '📖 Як грати', invite: '👥 Запросити друга', share: 'Зможеш запам’ятати більше коробок, ніж я? 🧠'
+  }
+};
+function botLang(from){ return /^(uk|ru)/.test((from && from.language_code) || '') ? BOT_TXT.uk : BOT_TXT.en; }
+function botKeys(t, origin, withHow){
+  const rows = [[{text: t.play, web_app: {url: origin + '/'}}]], row2 = [];
+  if (withHow) row2.push({text: t.how, callback_data: 'howto'});
+  row2.push({text: t.invite, url: 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/Membreakerbot/Membreaker') + '&text=' + encodeURIComponent(t.share)});
+  rows.push(row2);
+  return {inline_keyboard: rows};
 }
 
 export async function tg(req, env, now = Date.now()){
   const token = env.BOT_TOKEN, secret = (await sha256hex('wh:' + token)).slice(0, 48), url = new URL(req.url);
   if (req.method === 'GET'){
     if (url.searchParams.get('setup') !== '1') return new Response('ok');
-    const j = await tgApi(token, 'setWebhook', {url: url.origin + '/tg', secret_token: secret, allowed_updates: ['pre_checkout_query', 'message']});
-    // bot profile: a Play button next to the message box, a command menu and the text new users see before tapping Start
+    const j = await tgApi(token, 'setWebhook', {url: url.origin + '/tg', secret_token: secret, allowed_updates: ['pre_checkout_query', 'message', 'callback_query']});
+    // bot profile: a Play button next to the message box, a command menu and the texts people see before tapping Start (English + Ukrainian)
     const app = {url: url.origin + '/'};
     await tgApi(token, 'setChatMenuButton', {menu_button: {type: 'web_app', text: '▶ Play', web_app: app}});
-    await tgApi(token, 'setMyCommands', {commands: [{command: 'play', description: 'Play MemBreaker'}, {command: 'start', description: 'Show the Play button'}]});
-    await tgApi(token, 'setMyShortDescription', {short_description: 'Memory game: remember the numbers, smash the boxes, beat the bosses.'});
-    await tgApi(token, 'setMyDescription', {description: '🧠 MemBreaker — numbers flash, then hide. Smash the boxes in order from memory, beat the bosses, play Versus, open cases for skins and climb the leaderboard.\n\nTap START, then ▶ Play.'});
+    await tgApi(token, 'setMyCommands', {commands: [{command: 'play', description: 'Play MemBreaker'}, {command: 'help', description: 'How to play'}]});
+    await tgApi(token, 'setMyCommands', {language_code: 'uk', commands: [{command: 'play', description: 'Грати в MemBreaker'}, {command: 'help', description: 'Як грати'}]});
+    for (const lc of ['', 'uk']){
+      const t = BOT_TXT[lc || 'en'], o = lc ? {language_code: lc} : {};
+      await tgApi(token, 'setMyShortDescription', {...o, short_description: t.short});
+      await tgApi(token, 'setMyDescription', {...o, description: t.about});
+    }
     return new Response(j.ok ? 'Webhook set. You can close this page.' : 'Failed: ' + (j.description || 'unknown'), {status: j.ok ? 200 : 500});
   }
   if (!same(req.headers.get('x-telegram-bot-api-secret-token') || '', secret)) return new Response('forbidden', {status: 403});
@@ -203,10 +288,16 @@ export async function tg(req, env, now = Date.now()){
     await tgApi(token, 'answerPreCheckoutQuery', ok ? {pre_checkout_query_id: q.id, ok: true} : {pre_checkout_query_id: q.id, ok: false, error_message: 'Item not available'});
     return new Response('ok');
   }
+  if (update.callback_query){
+    const q = update.callback_query, t = botLang(q.from);
+    await tgApi(token, 'answerCallbackQuery', {callback_query_id: q.id});
+    if (q.data === 'howto' && q.message) await tgApi(token, 'sendMessage', {chat_id: q.message.chat.id, text: t.howto, reply_markup: {inline_keyboard: [[{text: t.play, web_app: {url: url.origin + '/'}}]]}});
+    return new Response('ok');
+  }
   const m = update.message;
-  if (m && typeof m.text === 'string' && /^\/(start|play)\b/.test(m.text)){
-    await tgApi(token, 'sendMessage', {chat_id: m.chat.id, text: '🧠 MemBreaker — remember the numbers, smash the boxes, beat the bosses!\n\nTap Play to start.',
-      reply_markup: {inline_keyboard: [[{text: '▶ Play MemBreaker', web_app: {url: url.origin + '/'}}]]}});
+  if (m && typeof m.text === 'string' && /^\/(start|play|help)\b/.test(m.text)){
+    const t = botLang(m.from), help = /^\/help\b/.test(m.text);
+    await tgApi(token, 'sendMessage', {chat_id: m.chat.id, text: help ? t.howto : t.hello, reply_markup: botKeys(t, url.origin, !help)});
     return new Response('ok');
   }
   const sp = m && m.successful_payment;
@@ -233,6 +324,7 @@ export default {
         let body; try { body = await req.json(); } catch (e) { return J({error: 'json'}, 400); }
         return await api(body, env, Date.now(), req.headers.get('cf-connecting-ip') || '');
       }
+      if (p === '/tg' && env.TEST) return new Response('test copy: no bot webhook here', {status: 404});   // never take over the live bot
       if (p === '/tg'){
         if (!env.BOT_TOKEN) return new Response('BOT_TOKEN not set', {status: 500});
         if (!env.DB) return new Response('KV binding DB not set', {status: 500});

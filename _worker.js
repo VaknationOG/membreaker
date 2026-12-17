@@ -1,0 +1,244 @@
+// MemBreaker backend (Cloudflare Worker with static assets). Static files come from ./public;
+// /api = leaderboards, daily prizes, Stars shop and owner unlock; /tg = Telegram webhook (open /tg?setup=1 once).
+// Needs: KV binding named DB, secret BOT_TOKEN, optional ADMIN_ID, optional secret OWNER_PIN.
+const MODES = ['normal', 'hard', 'speed', 'swap', 'black', 'marathon', 'echo', 'rush', 'daily'];
+// daily trucks: Normal pays its top 3 (the big truck), every other mode pays its 1st place; the Daily mode pays scrap in the game instead
+export const TRUCK_MODES = ['normal', 'hard', 'speed', 'swap', 'black', 'marathon', 'echo', 'rush'];
+const MAX_SCORE = 500000;
+const DAY = 864e5;
+
+/* ---------- shop ---------- */
+// Same case list and prices as the game (CT and CASE_STARS in index.html).
+const CASES = {cn: ['Countryside', 0], cz: ['Cozy Home', 0], se: ['Seaside', 1], we: ['Wild Earth', 1], nc: ['Night City', 2], sk: ['Sky & Space', 3], ho: ['Holiday', 5], wp: ['Weapons', 4], bs: ['Boss', 3]};
+const CASE_ORDER = ['cn', 'cz', 'se', 'we', 'nc', 'sk', 'ho', 'wp', 'bs'];
+const CASE_STARS = [10, 20, 35, 60, 100, 150];
+const OLD_PACKS = {
+  c10:  {cases: 10,  stars: 13,  title: '10 cases',  desc: 'Ten skin cases for MemBreaker'},
+  c50:  {cases: 50,  stars: 63,  title: '50 cases',  desc: 'Fifty skin cases for MemBreaker'},
+  c100: {cases: 100, stars: 125, title: '100 cases', desc: 'One hundred skin cases for MemBreaker'}
+};
+function shSeed(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function(){ h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+const ymd = t => new Date(t).toISOString().slice(0, 10);
+// the game's deal of the day uses the player's local date, so accept the deals of yesterday, today and tomorrow (UTC)
+function dealCases(now){
+  const pool = CASE_ORDER.filter(id => CASES[id][1] >= 1 && id !== 'bs');
+  return [-1, 0, 1].map(k => { const r = shSeed('deal' + ymd(now + k * DAY)); return pool[Math.floor(r() * pool.length)]; });
+}
+export function shopItem(id, now = Date.now()){
+  if (OLD_PACKS[id]) return OLD_PACKS[id];
+  if (id === 'starter') return {stars: 50, inv: {cn: 1, cz: 1, se: 1}, scrap: 200, rareSkin: true, once: true, title: 'Starter pack', desc: '3 cases, 200 scrap and a Rare box for MemBreaker'};
+  let m = /^cs_([a-z]{2})_(1|5)$/.exec(id || '');
+  if (m && CASES[m[1]]){
+    const n = +m[2], p = CASE_STARS[CASES[m[1]][1]], name = CASES[m[1]][0];
+    return {stars: n === 1 ? p : Math.round(p * n * 0.9), inv: {[m[1]]: n}, title: n + ' ' + name + (n === 1 ? ' case' : ' cases'), desc: (n === 1 ? 'One ' : 'Five ') + name + (n === 1 ? ' case' : ' cases') + ' for MemBreaker'};
+  }
+  m = /^deal_([a-z]{2})_3$/.exec(id || '');
+  if (m && CASES[m[1]] && dealCases(now).indexOf(m[1]) >= 0){
+    const name = CASES[m[1]][0];
+    return {stars: Math.round(CASE_STARS[CASES[m[1]][1]] * 3 * 0.6), inv: {[m[1]]: 3}, title: 'Deal: 3 ' + name + ' cases', desc: 'Deal of the day: three ' + name + ' cases for MemBreaker'};
+  }
+  return null;
+}
+
+/* ---------- Telegram sign-in check ---------- */
+const enc = new TextEncoder();
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function hmac(key, msg){ const k = await crypto.subtle.importKey('raw', typeof key === 'string' ? enc.encode(key) : key, {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']); return crypto.subtle.sign('HMAC', k, enc.encode(msg)); }
+async function sha256hex(s){ return hex(await crypto.subtle.digest('SHA-256', enc.encode(s))); }
+function same(a, b){ a = String(a); b = String(b); let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return d === 0; }
+
+export async function verifyInit(initData, botToken, maxAgeSec = 3 * 86400, now = Date.now()){
+  try {
+    if (!initData || !botToken) return null;
+    const p = new URLSearchParams(initData), hash = p.get('hash');
+    if (!hash) return null;
+    p.delete('hash');
+    const str = [...p.entries()].map(([k, v]) => k + '=' + v).sort().join('\n');
+    const secret = await hmac('WebAppData', botToken);
+    const calc = hex(await hmac(secret, str));
+    if (!same(calc, hash)) return null;
+    const ad = parseInt(p.get('auth_date') || '0', 10);
+    if (!ad || now / 1000 - ad > maxAgeSec) return null;
+    const u = JSON.parse(p.get('user') || 'null');
+    if (!u || !u.id) return null;
+    return {id: String(u.id), name: String(u.first_name || u.username || 'Player').slice(0, 20)};
+  } catch (e) { return null; }
+}
+
+/* ---------- storage helpers ---------- */
+async function getJ(kv, key){ return (await kv.get(key, 'json')) || {}; }
+async function rmw(kv, key, fn){ const d = await getJ(kv, key); const out = fn(d); if (out.write !== false) await kv.put(key, JSON.stringify(out.data)); return out; }
+function ranked(data){ return Object.entries(data).map(([id, v]) => ({id, n: v.n, s: v.s, t: v.t || 0, f: v.f})).sort((a, b) => b.s - a.s || a.t - b.t || a.id.localeCompare(b.id)); }
+function view(data, uid){
+  const all = ranked(data), idx = all.findIndex(r => r.id === uid);
+  return {top: all.slice(0, 100).map((r, i) => ({rank: i + 1, name: r.n, score: r.s, me: r.id === uid, ft: r.f || undefined})), total: all.length, me: idx < 0 ? null : {rank: idx + 1, score: all[idx].s}};
+}
+// which boards exist: the fixed modes, one daily board per UTC day, one weekly-event board per week
+export function modeOk(m, now = Date.now()){
+  if (MODES.indexOf(m) >= 0) return true;
+  let r = /^daily_(\d{4}-\d{2}-\d{2})$/.exec(m || '');
+  if (r) return r[1] === ymd(now) || r[1] === ymd(now - DAY) || r[1] === ymd(now + DAY);
+  // one board per mode per UTC day: the day's best scores win the delivery trucks
+  r = /^day_([a-z]+)_(\d{4}-\d{2}-\d{2})$/.exec(m || '');
+  if (r) return TRUCK_MODES.indexOf(r[1]) >= 0 && (r[2] === ymd(now) || r[2] === ymd(now - DAY) || r[2] === ymd(now + DAY));
+  r = /^week_(\d{4}-\d{2}-\d{2})$/.exec(m || '');
+  if (r){ const t = Date.parse(r[1] + 'T00:00:00Z'); return !isNaN(t) && t <= now + DAY && t >= now - 8 * DAY; }
+  return false;
+}
+function cleanFt(ft){
+  if (!Array.isArray(ft)) return undefined;
+  const out = ft.slice(0, 3).map(x => (typeof x === 'string' && /^[a-z0-9_]{1,24}:[a-z0-9_]{1,16}$/.test(x)) ? x : '');
+  return out.some(Boolean) ? out : undefined;
+}
+async function tgApi(token, method, body){
+  const r = await fetch('https://api.telegram.org/bot' + token + '/' + method, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  return r.json();
+}
+function parsePayload(p, now){ try { const o = JSON.parse(p); if (o && o.u && shopItem(o.i, now)) return o; } catch (e) {} return null; }
+const J = (o, status = 200) => new Response(JSON.stringify(o), {status, headers: {'Content-Type': 'application/json'}});
+
+/* ---------- owner unlock: a PIN checked on the server, 5 tries per 10 minutes per address ---------- */
+async function unlock(body, env, ip, now){
+  if (!env.OWNER_PIN) return J({ok: false, error: 'not set'}, 503);
+  const key = 'pin-' + (ip || 'x'), rec = (await env.DB.get(key, 'json')) || {n: 0, t: now};
+  if (now - rec.t > 600e3){ rec.n = 0; rec.t = now; }
+  if (rec.n >= 5) return J({ok: false, error: 'wait'}, 429);
+  const pin = String((body && body.pin) || '').slice(0, 64);
+  if (pin && same(pin, String(env.OWNER_PIN).trim())) return J({ok: true});
+  rec.n++; await env.DB.put(key, JSON.stringify(rec), {expirationTtl: 900});
+  return J({ok: false}, 403);
+}
+
+export async function api(body, env, now = Date.now(), ip = ''){
+  const token = env.BOT_TOKEN, kv = env.DB;
+  if (body && body.action === 'unlock') return unlock(body, env, ip, now);
+  const user = await verifyInit(body && body.initData, token, undefined, now);
+  if (!user) return J({error: 'auth'}, 401);
+  const a = body.action;
+  if (a === 'whoami') return J({id: user.id, admin: !!env.ADMIN_ID && String(env.ADMIN_ID).trim() === user.id});
+  if (a === 'invoice'){
+    const item = shopItem(body.item, now); if (!item) return J({error: 'item'}, 400);
+    if (item.once){
+      const d = await getJ(kv, 'shop-' + user.id);
+      if (Object.values(d.paid || {}).some(p => p.i === body.item)) return J({error: 'owned'}, 409);
+    }
+    const res = await tgApi(token, 'createInvoiceLink', {title: item.title, description: item.desc, payload: JSON.stringify({u: user.id, i: body.item}), currency: 'XTR', provider_token: '', prices: [{label: item.title, amount: item.stars}]});
+    return res && res.ok ? J({link: res.result}) : J({error: 'invoice'}, 502);
+  }
+  if (a === 'claim'){
+    const out = await rmw(kv, 'shop-' + user.id, d => {
+      d.paid = d.paid || {}; let cases = 0, scrap = 0, rareSkin = false, n = 0; const inv = {};
+      for (const id of Object.keys(d.paid)){
+        const p = d.paid[id]; if (p.claimed) continue;
+        const it = p.st ? {stars: p.st, inv: p.inv, cases: p.cases, scrap: p.scrap, rareSkin: p.rs} : shopItem(p.i, p.t || now);
+        if (!it) continue;
+        p.claimed = true; n++;
+        cases += it.cases || 0; scrap += it.scrap || 0; if (it.rareSkin) rareSkin = true;
+        for (const k in (it.inv || {})) inv[k] = (inv[k] || 0) + it.inv[k];
+      }
+      return {data: d, write: n > 0, cases, scrap, rareSkin, inv, n};
+    });
+    return J({cases: out.cases, inv: Object.keys(out.inv).length ? out.inv : undefined, scrap: out.scrap, rareSkin: out.rareSkin, orders: out.n});
+  }
+  if (a === 'prize'){
+    // each past day (last 7): Normal's top 3 and every other mode's 1st place get a delivery, once
+    const today = ymd(now), mine = [], jobs = [];
+    const pk = 'prz-' + user.id, got = (await kv.get(pk, 'json')) || {d: []};
+    for (let k = 1; k <= 7; k++){
+      const day = ymd(now - k * DAY);
+      if (day >= today) continue;
+      for (const m of TRUCK_MODES){
+        const id = day + ':' + m;
+        if (got.d.indexOf(id) >= 0) continue;
+        jobs.push(kv.get('lb-day_' + m + '_' + day, 'json').then(data => {
+          if (!data) return;
+          const pos = ranked(data).slice(0, m === 'normal' ? 3 : 1).findIndex(r => r.id === user.id);
+          if (pos >= 0){ mine.push({day, mode: m, rank: pos + 1}); got.d.push(id); }
+        }));
+      }
+    }
+    await Promise.all(jobs);
+    if (mine.length){ got.d = got.d.slice(-120); await kv.put(pk, JSON.stringify(got)); }
+    mine.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.mode === 'normal' ? -1 : 1);
+    return J({prizes: mine});
+  }
+  if (!modeOk(body.mode, now)) return J({error: 'mode'}, 400);
+  const key = 'lb-' + body.mode;
+  if (a === 'submit'){
+    const s = body.score;
+    if (!Number.isInteger(s) || s < 1 || s > MAX_SCORE) return J({error: 'score'}, 400);
+    const ft = cleanFt(body.ft);
+    const data = await getJ(kv, key), old = data[user.id];
+    const better = !old || s > old.s, ftChanged = ft !== undefined && JSON.stringify(ft) !== JSON.stringify(old && old.f);
+    if (better || old.n !== user.name || ftChanged){
+      const row = better ? {n: user.name, s, t: now} : {n: user.name, s: old.s, t: old.t};
+      const f = ft !== undefined ? ft : (old && old.f); if (f) row.f = f;
+      data[user.id] = row;
+      await kv.put(key, JSON.stringify(data));
+    }
+    return J(view(data, user.id));
+  }
+  if (a === 'top') return J(view(await getJ(kv, key), user.id));
+  return J({error: 'action'}, 400);
+}
+
+export async function tg(req, env, now = Date.now()){
+  const token = env.BOT_TOKEN, secret = (await sha256hex('wh:' + token)).slice(0, 48), url = new URL(req.url);
+  if (req.method === 'GET'){
+    if (url.searchParams.get('setup') !== '1') return new Response('ok');
+    const j = await tgApi(token, 'setWebhook', {url: url.origin + '/tg', secret_token: secret, allowed_updates: ['pre_checkout_query', 'message']});
+    // bot profile: a Play button next to the message box, a command menu and the text new users see before tapping Start
+    const app = {url: url.origin + '/'};
+    await tgApi(token, 'setChatMenuButton', {menu_button: {type: 'web_app', text: '▶ Play', web_app: app}});
+    await tgApi(token, 'setMyCommands', {commands: [{command: 'play', description: 'Play MemBreaker'}, {command: 'start', description: 'Show the Play button'}]});
+    await tgApi(token, 'setMyShortDescription', {short_description: 'Memory game: remember the numbers, smash the boxes, beat the bosses.'});
+    await tgApi(token, 'setMyDescription', {description: '🧠 MemBreaker — numbers flash, then hide. Smash the boxes in order from memory, beat the bosses, play Versus, open cases for skins and climb the leaderboard.\n\nTap START, then ▶ Play.'});
+    return new Response(j.ok ? 'Webhook set. You can close this page.' : 'Failed: ' + (j.description || 'unknown'), {status: j.ok ? 200 : 500});
+  }
+  if (!same(req.headers.get('x-telegram-bot-api-secret-token') || '', secret)) return new Response('forbidden', {status: 403});
+  const update = await req.json();
+  if (update.pre_checkout_query){
+    const q = update.pre_checkout_query, o = parsePayload(q.invoice_payload, now), it = o && shopItem(o.i, now);
+    const ok = !!it && q.currency === 'XTR' && String(q.from.id) === String(o.u) && q.total_amount === it.stars;
+    await tgApi(token, 'answerPreCheckoutQuery', ok ? {pre_checkout_query_id: q.id, ok: true} : {pre_checkout_query_id: q.id, ok: false, error_message: 'Item not available'});
+    return new Response('ok');
+  }
+  const m = update.message;
+  if (m && typeof m.text === 'string' && /^\/(start|play)\b/.test(m.text)){
+    await tgApi(token, 'sendMessage', {chat_id: m.chat.id, text: '🧠 MemBreaker — remember the numbers, smash the boxes, beat the bosses!\n\nTap Play to start.',
+      reply_markup: {inline_keyboard: [[{text: '▶ Play MemBreaker', web_app: {url: url.origin + '/'}}]]}});
+    return new Response('ok');
+  }
+  const sp = m && m.successful_payment;
+  if (sp){
+    // paid: store the order with what it gives, so a later price or deal change can't take it away
+    let o = null; try { o = JSON.parse(sp.invoice_payload); } catch (e) {}
+    const it = o && o.u && (shopItem(o.i, now) || shopItem(o.i, now - DAY));
+    if (o && it && sp.currency === 'XTR' && sp.total_amount === it.stars && String(m.from.id) === String(o.u)){
+      const cid = sp.telegram_payment_charge_id;
+      await rmw(env.DB, 'shop-' + o.u, d => { d.paid = d.paid || {}; if (!d.paid[cid]) d.paid[cid] = {i: o.i, t: now, claimed: false, st: it.stars, inv: it.inv, cases: it.cases, scrap: it.scrap, rs: it.rareSkin}; return {data: d}; });
+    }
+  }
+  return new Response('ok');
+}
+
+export default {
+  async fetch(req, env){
+    const p = new URL(req.url).pathname;
+    try {
+      if (p === '/api'){
+        if (req.method !== 'POST') return new Response('POST only', {status: 405});
+        if (!env.BOT_TOKEN) return J({error: 'server: BOT_TOKEN not set'}, 500);
+        if (!env.DB) return J({error: 'server: KV binding DB not set'}, 500);
+        let body; try { body = await req.json(); } catch (e) { return J({error: 'json'}, 400); }
+        return await api(body, env, Date.now(), req.headers.get('cf-connecting-ip') || '');
+      }
+      if (p === '/tg'){
+        if (!env.BOT_TOKEN) return new Response('BOT_TOKEN not set', {status: 500});
+        if (!env.DB) return new Response('KV binding DB not set', {status: 500});
+        return await tg(req, env);
+      }
+    } catch (e) { return J({error: 'server'}, 500); }
+    return env.ASSETS.fetch(req);
+  }
+};

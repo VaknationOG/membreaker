@@ -6675,7 +6675,7 @@ var T3 = (function(){
       };
       if (!b || !b.width || !a.width){ finish(); return; }
       var dxp = (b.left + b.width / 2) - (a.left + a.width / 2), dyp = (b.top + b.height / 2) - (a.top + a.height / 2), k = Math.max(.3, Math.min(2.5, b.width / a.width));
-      var m = A(cube, [{transform: last}, {transform: 'translate(' + dxp.toFixed(1) + 'px,' + dyp.toFixed(1) + 'px) translateY(-180px) scale(' + (1.15 * k).toFixed(3) + ') rotateX(-16deg) rotateY(' + (spin - 30) + 'deg)'}],
+      var m = A(cube, [{transform: last}, {transform: 'translate(' + dxp.toFixed(1) + 'px,' + dyp.toFixed(1) + 'px) translateY(-180px) scale(' + (1.15 * k).toFixed(3) + ')' + (spin ? ' rotateX(-16deg) rotateY(' + (spin - 30) + 'deg)' : '')}],
         {duration: 320 * T, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards'});
       if (m) m.onfinish = finish; else finish();
       setTimeout(finish, 600);

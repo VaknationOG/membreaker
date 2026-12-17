@@ -185,6 +185,13 @@ export async function api(body, env, now = Date.now(), ip = ''){
     mine.sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.mode === 'normal' ? -1 : 1);
     return J({prizes: mine});
   }
+  if (a === 'welcome'){
+    // the welcome delivery: given once per account, new and existing players alike
+    const wk = 'wel-' + user.id;
+    if (await kv.get(wk)) return J({welcome: false});
+    await kv.put(wk, String(now));
+    return J({welcome: true});
+  }
   if (a === 'redeem') return redeem(body, user, kv, now);
   { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk}; }   // the name set in the game, if any
   if (!modeOk(body.mode, now)) return J({error: 'mode'}, 400);

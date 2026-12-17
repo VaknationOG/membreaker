@@ -192,6 +192,20 @@ export async function api(body, env, now = Date.now(), ip = ''){
     await kv.put(wk, String(now));
     return J({welcome: true});
   }
+  if (a === 'daily'){
+    // daily rewards: one claim per UTC day, 7 days in a row; a missed day starts the streak again at day 1
+    const dk = 'dly-' + user.id, day = new Date(now).toISOString().slice(0, 10), yest = new Date(now - 864e5).toISOString().slice(0, 10);
+    let s = null; try { s = JSON.parse(await kv.get(dk) || 'null'); } catch(e){ s = null; }
+    if (!s || typeof s.i !== 'number') s = {i: -1, last: '', streak: 0};
+    const done = s.last === day, cont = s.last === yest;
+    const i = done ? s.i : cont ? (s.i + 1) % 7 : 0, streak = done || cont ? s.streak : 0;
+    const next = Date.parse(day + 'T00:00:00Z') + 864e5 - now;
+    if (body.claim && !done){
+      await kv.put(dk, JSON.stringify({i, last: day, streak: streak + 1}));
+      return J({claimed: true, i, streak: streak + 1, next, ready: false});
+    }
+    return J({ready: !done, i, streak, next});
+  }
   if (a === 'redeem') return redeem(body, user, kv, now);
   { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk}; }   // the name set in the game, if any
   if (!modeOk(body.mode, now)) return J({error: 'mode'}, 400);

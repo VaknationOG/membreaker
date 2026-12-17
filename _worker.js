@@ -193,14 +193,14 @@ export async function api(body, env, now = Date.now(), ip = ''){
     return J({welcome: true});
   }
   if (a === 'daily'){
-    // daily rewards: one claim per UTC day, 7 days in a row; a missed day starts the streak again at day 1
+    // daily rewards: one claim per UTC day, 7 days; a missed day pauses the streak (the next claim carries on where it stopped)
     const dk = 'dly-' + user.id, day = new Date(now).toISOString().slice(0, 10), yest = new Date(now - 864e5).toISOString().slice(0, 10);
     let s = null; try { s = JSON.parse(await kv.get(dk) || 'null'); } catch(e){ s = null; }
     if (!s || typeof s.i !== 'number') s = {i: -1, last: '', streak: 0};
-    const done = s.last === day, cont = s.last === yest;
+    const done = s.last === day, cont = !!s.last;
     const i = done ? s.i : cont ? (s.i + 1) % 7 : 0, streak = done || cont ? s.streak : 0;
     const next = Date.parse(day + 'T00:00:00Z') + 864e5 - now;
-    // day 7 skin: 1st full week Seventh Seal, 2nd Streak Flame, 3rd Gold Crate, then round again (wk = full weeks done, kept across resets)
+    // day 7 skin: 1st full week Seventh Seal, 2nd Streak Flame, 3rd Gold Crate, then round again (wk = full weeks done)
     const D7 = ['cal_seal', 'cal_flame', 'cal_crate'], wk = Number.isInteger(s.wk) && s.wk >= 0 ? s.wk : 0;
     if (body.claim && !done){
       const nwk = i === 6 ? wk + 1 : wk;

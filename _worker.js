@@ -114,12 +114,16 @@ const GIFTS = {
   '89c43453b64558719e7147c62cc1c0fa7f5abf450f9b71066da6be47cd9b920d': {inv: {cn: 10, cz: 10, se: 10, we: 10, nc: 10, sk: 10, ho: 10, wp: 10, bs: 10}},
   '62f0f67683a43736f753e945201902346b52d18bf1f5d4b6cbceb7b06909f392': {inv: {cn: 1, cz: 1, se: 1}}
 };
-async function redeem(body, user, kv, now){
+// the test copy only (env.TEST): one extra code so cases can be tried there; the live worker never reads this
+const TEST_GIFTS = {
+  'eb8a351f02b125ac48c766b7d50d679377099cae1f5a8c1160a824e3e8da1e23': {inv: {cn: 20, cz: 20, se: 20, we: 20, nc: 20, sk: 20, ho: 20, wp: 20, bs: 20}}
+};
+async function redeem(body, user, kv, now, test){
   const tk = 'gtry-' + user.id, tr = (await kv.get(tk, 'json')) || {n: 0, t: now};
   if (now - tr.t > 600e3){ tr.n = 0; tr.t = now; }
   if (tr.n >= 8) return J({error: 'wait'}, 429);
   const code = String((body && body.code) || '').replace(/\s+/g, '').toUpperCase().slice(0, 32);
-  const h = code ? await sha256hex('mbgift:' + code) : '', g = Object.prototype.hasOwnProperty.call(GIFTS, h) ? GIFTS[h] : null;
+  const h = code ? await sha256hex('mbgift:' + code) : '', g = (!user.guest && Object.prototype.hasOwnProperty.call(GIFTS, h)) ? GIFTS[h] : (test && Object.prototype.hasOwnProperty.call(TEST_GIFTS, h) ? TEST_GIFTS[h] : null);
   if (!g){ tr.n++; await kv.put(tk, JSON.stringify(tr), {expirationTtl: 900}); return J({error: 'code'}, 404); }
   const id = h.slice(0, 16);
   const out = await rmw(kv, 'gift-' + user.id, d => {
@@ -135,6 +139,8 @@ export async function api(body, env, now = Date.now(), ip = ''){
   const token = env.BOT_TOKEN, kv = env.DB;
   if (body && body.action === 'unlock') return unlock(body, env, ip, now);
   let user = await verifyInit(body && body.initData, token, undefined, now);
+  // the test copy only (env.TEST): someone opening it in a plain browser can still try the test gift code, as a guest with a random id from that browser
+  if (!user && env.TEST && body && body.action === 'redeem' && typeof body.guest === 'string' && /^[a-z0-9]{20}$/.test(body.guest)) user = {id: 'guest-' + body.guest, guest: true};
   if (!user) return J({error: 'auth'}, 401);
   const a = body.action;
   if (a === 'whoami') return J({id: user.id, admin: !!env.ADMIN_ID && String(env.ADMIN_ID).trim() === user.id});
@@ -211,7 +217,7 @@ export async function api(body, env, now = Date.now(), ip = ''){
     }
     return J({ready: !done, i, streak, next, d7: done && i === 6 ? D7[(wk + 2) % 3] : D7[wk % 3]});
   }
-  if (a === 'redeem') return redeem(body, user, kv, now);
+  if (a === 'redeem') return redeem(body, user, kv, now, !!env.TEST);
   { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk}; }   // the name set in the game, if any
   if (!modeOk(body.mode, now)) return J({error: 'mode'}, 400);
   const key = 'lb-' + body.mode;
@@ -313,9 +319,62 @@ export async function tg(req, env, now = Date.now()){
   return new Response('ok');
 }
 
+/* ---------- Versus relay: both phones talk through this server instead of straight to each other,
+   so a match connects on any network. One Relay object per player id: the player who owns the id
+   listens on it ("host"), others dial in ("dial"), and messages are passed along both ways. ---------- */
+const RELAY_ID = /^[A-Za-z0-9_-]{1,64}$/, RELAY_MAX = 200000;
+export class Relay {
+  constructor(state, env){ this.host = null; this.dial = new Map(); this.n = 0; }
+  async fetch(req){
+    const u = new URL(req.url), role = u.searchParams.get('r'), from = String(u.searchParams.get('from') || '').slice(0, 64);
+    const pair = new WebSocketPair(), cli = pair[0], ws = pair[1];
+    ws.accept();
+    const say = (s, o) => { try { s.send(JSON.stringify(o)); } catch (e) {} };
+    const shut = s => { try { s.close(1000, 'bye'); } catch (e) {} };
+    const read = ev => { if (typeof ev.data !== 'string' || ev.data.length > RELAY_MAX) return null; try { return JSON.parse(ev.data); } catch (e) { return null; } };
+    if (role === 'host'){
+      if (this.host){ say(ws, {e: 'error', type: 'unavailable-id'}); shut(ws); return new Response(null, {status: 101, webSocket: cli}); }
+      this.host = ws; say(ws, {e: 'open'});
+      ws.addEventListener('message', ev => {
+        const m = read(ev); if (!m) return;
+        const d = this.dial.get(m.c); if (!d) return;
+        if (m.x){ this.dial.delete(m.c); say(d, {e: 'close'}); shut(d); return; }
+        if ('d' in m) say(d, {e: 'data', d: m.d});
+      });
+      const gone = () => {
+        if (this.host !== ws) return;
+        this.host = null;
+        for (const d of this.dial.values()){ say(d, {e: 'close'}); shut(d); }
+        this.dial.clear();
+      };
+      ws.addEventListener('close', gone); ws.addEventListener('error', gone);
+    } else {
+      if (!this.host){ say(ws, {e: 'error', type: 'peer-unavailable'}); shut(ws); return new Response(null, {status: 101, webSocket: cli}); }
+      const c = ++this.n; this.dial.set(c, ws);
+      say(this.host, {e: 'conn', c, from});
+      say(ws, {e: 'open'});
+      ws.addEventListener('message', ev => {
+        const m = read(ev); if (!m || !this.host || !this.dial.has(c)) return;
+        if (m.x){ this.dial.delete(c); say(this.host, {e: 'close', c}); shut(ws); return; }
+        if ('d' in m) say(this.host, {e: 'data', c, d: m.d});
+      });
+      const gone = () => { if (!this.dial.has(c)) return; this.dial.delete(c); if (this.host) say(this.host, {e: 'close', c}); };
+      ws.addEventListener('close', gone); ws.addEventListener('error', gone);
+    }
+    return new Response(null, {status: 101, webSocket: cli});
+  }
+}
+
 export default {
   async fetch(req, env){
     const p = new URL(req.url).pathname;
+    if (p === '/ws'){
+      if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('websocket only', {status: 426});
+      if (!env.RELAY) return new Response('relay not set up', {status: 503});
+      const id = new URL(req.url).searchParams.get('id') || '';
+      if (!RELAY_ID.test(id)) return new Response('bad id', {status: 400});
+      return env.RELAY.get(env.RELAY.idFromName(id)).fetch(req);
+    }
     try {
       if (p === '/api'){
         if (req.method !== 'POST') return new Response('POST only', {status: 405});

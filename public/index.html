@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Oswald:wght@500;700&family=Permanent+Marker&display=swap" rel="stylesheet">
 <style>
   /* ============ THEMES: every skin brings its own world ============ */
   .theme-wood,.theme-plain{--bg:#121318;--panel:#1a1c23;--line:#2b2e3a;--accent:#f2b134;--muted:#7f8498;
@@ -1090,6 +1090,20 @@
   .logo .l2{font-size:56px;letter-spacing:1px;
     text-shadow:1px 1px 0 var(--sh),2px 2px 0 var(--sh),3px 3px 0 var(--sh),4px 4px 0 var(--sh),5px 5px 0 var(--sh),6px 6px 0 var(--sh),7px 11px 14px rgba(0,0,0,.6)}
   .tag{letter-spacing:2.5px;font-weight:500}
+  /* Street stamp logo (Vova picked C): colours follow the skin the player has on */
+  .logo .mbst{display:block;width:188px;height:auto;margin:0 auto;overflow:visible;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+  .theme-neon .logo .mbst,.theme-x_violet .logo .mbst,.theme-circuit .logo .mbst{filter:drop-shadow(0 0 6px var(--accent)) drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+  .mbst .s0{fill:#fff}
+  .mbst .s1{fill:var(--accent)}
+  .mbst .s2{fill:color-mix(in srgb,var(--accent) 42%,#000)}
+  .mbst .mono{fill:#fff;font-family:'Permanent Marker','Fredoka',sans-serif}
+  .mbst .drip{stroke:#fff;opacity:.9}
+  .mbst .wm{fill:#fff;font-family:'Fredoka',sans-serif;font-weight:700}
+  .mbst .sig{fill:color-mix(in srgb,var(--accent) 30%,#fff);font-family:'Permanent Marker','Fredoka',sans-serif;opacity:.9}
+  .mbst .star{fill:color-mix(in srgb,var(--accent) 30%,#fff);transform-box:fill-box;transform-origin:center;animation:mbStar 3.2s ease-in-out infinite}
+  @keyframes mbStar{50%{transform:translate(0,-4px) rotate(12deg)}}
+  body.rm .mbst .star{animation:none}
+  @media(prefers-reduced-motion:reduce){.mbst .star{animation:none}}
 
   /* chunky, bouncy buttons */
   .mode,.navbtn,.backbtn,.smallbtn,.craftbtn{border-radius:14px;transition:transform .09s,border-bottom-width .09s,box-shadow .09s}
@@ -1354,6 +1368,19 @@
   .bgtimer{position:absolute;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;z-index:5;pointer-events:none}
   .bgtimer i{display:block;height:100%;width:100%;transform-origin:left;background:#5ad17a}
   .fuserg{position:absolute;z-index:5;border:3px solid #ff9a3a;border-radius:50%;pointer-events:none;will-change:transform}
+  /* Bomb Squad v2: round iron bombs, a fuse that burns down, a ring that pulses faster, a small TAP tag at half fuse; a tap snips and fizzles */
+  .bgame .box.bomb.ib{background:radial-gradient(circle at 38% 32%,#4a4a52,#1a1a1f 55%,#050506)!important;border:2px solid #000!important;border-radius:50%!important;color:transparent!important;text-shadow:none!important;box-shadow:0 6px 8px rgba(0,0,0,.45)!important;filter:none!important;transition:opacity .45s,transform .45s}
+  .bgame .box.bomb.ib::before{content:""!important;all:initial;position:absolute;left:20%;top:16%;width:30%;height:18%;border-radius:50%;background:rgba(255,255,255,.18);transform:rotate(-30deg);pointer-events:none}
+  .bgame .box.bomb.ib::after{display:none!important}
+  .bgame .box.bomb.ib > *{display:none!important}
+  .bgame .box.bomb.ib.snip{opacity:0;transform:translateY(14px) scale(.9)}
+  .bombfx{position:absolute;z-index:6;pointer-events:none;overflow:visible}
+  .bombfx svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .bombfx .tag{position:absolute;left:50%;top:-12px;transform:translateX(-50%) scale(.8);font:700 11px var(--head);color:#2a1206;background:#ffd166;border-radius:6px;padding:2px 6px;opacity:0;transition:opacity .25s,transform .25s;box-shadow:0 2px 0 #b57a14;white-space:nowrap}
+  .bombfx.hot .tag{opacity:1;transform:translateX(-50%) scale(1)}
+  .bpuff{position:absolute;z-index:7;width:10px;height:10px;border-radius:50%;background:rgba(200,190,180,.55);pointer-events:none;animation:bpuff .9s ease-out forwards}
+  @keyframes bpuff{to{transform:translate(var(--x),-46px) scale(4);opacity:0}}
+  body.rm .bpuff{display:none}
   .bosscard .bk{font-size:13px;letter-spacing:4px;color:#ff9a9a}
   .bosscard .bn{font-size:32px;letter-spacing:3px;color:#ff4d4d;text-shadow:0 0 16px #f00;margin:6px 0}
   .bosscard .br{font-size:14px;letter-spacing:1.5px;color:#fff;text-transform:none}
@@ -3355,7 +3382,7 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
 
     <div id="pauseov"><div class="pcard"><h2>Paused</h2><button class="smallbtn" id="pzGo">Resume</button><button class="smallbtn" id="pzQuit">End run</button></div></div>
     <div id="overlay">
-      <button id="homeProf" aria-label="Profile"></button><div class="logo"><h1><span class="l1">Mem</span><span class="l2">Breaker</span></h1><div class="tag">Remember · Smash · Repeat</div></div>
+      <button id="homeProf" aria-label="Profile"></button><div class="logo"><h1 aria-label="MemBreaker"><svg class="mbst" viewBox="16 12 212 192" aria-hidden="true"><g transform="rotate(-7 120 110)"><path class="s0" d="M30 52 Q34 30 58 30 L182 26 Q210 26 212 54 L216 150 Q216 182 186 184 L60 190 Q30 190 28 160 Z"/><path class="s1" d="M40 58 Q42 40 62 40 L180 36 Q202 36 203 58 L206 146 Q206 172 182 174 L62 178 Q40 178 38 156 Z"/><path class="s2" d="M40 128 L206 118 L206 146 Q206 172 182 174 L62 178 Q40 178 38 156 Z"/><text class="mono" x="122" y="118" text-anchor="middle" font-size="76" stroke="#000" stroke-width="3" paint-order="stroke">MB</text><path class="drip" d="M70 92 q6 18 -2 30 M168 80 q4 22 -4 34" fill="none" stroke-width="3" stroke-linecap="round"/><text class="wm" x="122" y="156" text-anchor="middle" font-size="19" letter-spacing="2">MEMBREAKER</text><text class="sig" x="186" y="170" text-anchor="end" font-size="11">vak</text><path class="star" d="M198 40 l4 10 l10 2 l-8 6 l2 10 l-8 -6 l-9 5 l3 -10 l-7 -7 l10 -1 z"/></g></svg></h1><div class="tag">Remember · Smash · Repeat</div></div>
       <div id="result"><div class="big" id="ovbig"></div><div id="ovtext"></div><button class="smallbtn" id="cardBtn">Share card</button><button class="smallbtn" id="chalBtn">Challenge a friend</button></div>
       <div id="stage"><div class="floor"></div><div class="box" id="stagebox">1</div></div>
       <button id="modeBtn"><small>Mode</small><b id="modeName"></b><span class="car">▾</span></button>
@@ -6349,6 +6376,61 @@ var T3 = (function(){
     shk.flips = shk.flips.filter(function(t){ return now - t < 700; });
     if (shk.flips.length >= 2){ shk.flips = []; caseShake(); }
   }
+  /* Case shake sounds: chosen by the material of the item that's about to drop; rarer drops sound heavier; every shake varies a little */
+  var MAT_OF = {card:'card', gift:'card', x_sakura:'card', valentine:'card',
+    wood:'wood', chest:'wood', guitar:'wood', bamboo:'wood', x_ember:'wood',
+    metal:'metal', trumpet:'metal', clock:'metal', x_royal:'metal', bt_clock:'metal', bt_fuse:'metal',
+    coin:'coin', bell:'coin',
+    stone:'stone', brick:'stone', sand:'stone', lava:'stone', moon:'stone', x_void:'stone',
+    bubble:'soft', jelly:'soft', cloud:'soft', candy:'soft', cheese:'soft', beach:'soft', ghost:'soft', bt_ghost:'soft', bt_honey:'soft',
+    cat:'plush', dog:'plush', duck:'plush', cow:'plush', frog:'plush', rooster:'plush', pumpkin:'plush', bt_eyes:'plush',
+    drum:'drum', piano:'keys', xylo:'keys',
+    ice:'snow', glass:'snow', crystal:'snow', snow:'snow', x_frost:'snow', x_violet:'snow',
+    circuit:'tech', pixel:'tech', neon:'tech', space:'tech'};
+  function matOf(id){ id = id || ''; return MAT_OF[id] || (id.indexOf('w_') === 0 ? 'metal' : 'card'); }
+  var shNoise = null;
+  function shR(a, b){ return a + Math.random() * (b - a); }
+  function shBurst(dst, t, o){
+    var sN = ac.createBufferSource(); sN.buffer = shNoise; sN.playbackRate.value = shR(.8, 1.2);
+    var f = ac.createBiquadFilter(); f.type = o.type || 'bandpass'; f.frequency.value = o.f; f.Q.value = o.q || 1;
+    var g = ac.createGain(), a = o.a || .002;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + o.dec);
+    sN.connect(f); f.connect(g); g.connect(dst); sN.start(t, shR(0, .5)); sN.stop(t + a + o.dec + .05);
+  }
+  function shBody(dst, t, o){
+    var os = ac.createOscillator(); os.type = o.w || 'sine';
+    os.frequency.setValueAtTime(o.f, t); os.frequency.exponentialRampToValueAtTime(o.f2 || o.f * .8, t + o.dec);
+    var g = ac.createGain(), n = os;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v, t + (o.a || .003)); g.gain.exponentialRampToValueAtTime(.0001, t + o.dec);
+    if (o.lp){ var lf = ac.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = o.lp; os.connect(lf); n = lf; }
+    n.connect(g); g.connect(dst); os.start(t); os.stop(t + o.dec + .05);
+  }
+  var SHSND = {
+    card:  {n:[6, 9], gap:[.022, .05], hit:function(d, t, p, h){ shBurst(d, t, {f:shR(900, 1500) * p, q:.7, v:.5 * h, dec:shR(.03, .06)}); if (Math.random() < .5) shBody(d, t, {f:shR(140, 190) * p, v:.25 * h, dec:.06, w:'triangle', lp:600}); }},
+    wood:  {n:[4, 6], gap:[.05, .09], hit:function(d, t, p, h){ shBody(d, t, {f:shR(230, 300) * p, f2:shR(190, 220) * p, v:.55 * h, dec:shR(.07, .1), w:'triangle', lp:1400}); shBurst(d, t, {f:shR(700, 900) * p, q:3, v:.35 * h, dec:.03}); }},
+    metal: {n:[3, 5], gap:[.06, .1], hit:function(d, t, p, h){ shBurst(d, t, {f:shR(1300, 1800) * p, q:9, v:.45 * h, dec:shR(.12, .18)}); shBurst(d, t, {f:shR(520, 640) * p, q:12, v:.4 * h, dec:shR(.1, .16)}); shBody(d, t, {f:shR(150, 190) * p, v:.4 * h, dec:.08, w:'square', lp:500}); }},
+    coin:  {n:[7, 11], gap:[.02, .045], hit:function(d, t, p, h){ shBurst(d, t, {f:shR(2200, 3200) * p, q:6, v:.28 * h, dec:shR(.04, .08)}); if (Math.random() < .35) shBurst(d, t, {f:shR(800, 1000) * p, q:8, v:.25 * h, dec:.06}); }},
+    stone: {n:[3, 5], gap:[.07, .11], hit:function(d, t, p, h){ shBurst(d, t, {type:'lowpass', f:shR(380, 520) * p, q:.8, v:.9 * h, dec:shR(.08, .12)}); shBurst(d, t, {type:'highpass', f:2500, q:.5, v:.12 * h, dec:shR(.05, .09)}); shBody(d, t, {f:shR(80, 100) * p, v:.5 * h, dec:.1}); }},
+    soft:  {n:[2, 4], gap:[.08, .13], hit:function(d, t, p, h){ shBody(d, t, {f:shR(190, 240) * p, f2:shR(90, 120) * p, v:.6 * h, dec:shR(.1, .14), a:.012}); shBurst(d, t, {type:'lowpass', f:350 * p, q:.7, v:.35 * h, dec:.07, a:.01}); }},
+    plush: {n:[2, 4], gap:[.09, .14], hit:function(d, t, p, h){ shBurst(d, t, {type:'lowpass', f:shR(240, 320) * p, q:.6, v:.9 * h, dec:shR(.07, .1), a:.008}); shBody(d, t, {f:shR(95, 120) * p, v:.35 * h, dec:.08, a:.008}); }},
+    drum:  {n:[2, 3], gap:[.11, .16], hit:function(d, t, p, h){ shBody(d, t, {f:shR(120, 140) * p, f2:shR(55, 65) * p, v:.9 * h, dec:shR(.18, .24)}); shBurst(d, t, {f:shR(1400, 1900) * p, q:1.2, v:.18 * h, dec:.09}); }},
+    keys:  {n:[3, 5], gap:[.07, .11], hit:function(d, t, p, h){ var f = [196, 220, 247, 262, 294][Math.floor(Math.random() * 5)] * p; shBody(d, t, {f:f, f2:f * .98, v:.4 * h, dec:shR(.09, .13), w:'triangle', lp:900}); shBurst(d, t, {f:600 * p, q:2, v:.2 * h, dec:.025}); }},
+    snow:  {n:[8, 13], gap:[.015, .035], hit:function(d, t, p, h){ shBurst(d, t, {f:shR(1800, 3200) * p, q:.6, v:.32 * h, dec:shR(.012, .03)}); if (Math.random() < .3) shBody(d, t, {f:shR(110, 140) * p, v:.25 * h, dec:.07}); }},
+    tech:  {n:[4, 7], gap:[.035, .07], hit:function(d, t, p, h){ shBurst(d, t, {f:shR(1100, 1600) * p, q:3, v:.38 * h, dec:shR(.015, .03)}); if (Math.random() < .4) shBody(d, t, {f:shR(58, 62) * p, v:.12 * h, dec:.12, w:'sawtooth', lp:300}); }}
+  };
+  function matShake(it, lv){
+    if (!ac || !soundOn) return;
+    if (!shNoise){ var n = ac.sampleRate, b = ac.createBuffer(1, n, n), dd = b.getChannelData(0); for (var i = 0; i < n; i++) dd[i] = Math.random() * 2 - 1; shNoise = b; }
+    var m = SHSND[matOf(it && (it.base || it.skin))], rar = Math.min(3, Math.max(it ? it.tier || 0 : 0, [0, 1, 1, 2, 3, 3][lv || 0]));
+    var t0 = ac.currentTime + .02, p = shR(.92, 1.08) * (1 - rar * .07);
+    var g = ac.createGain(); g.gain.value = .55 + rar * .08;
+    var cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 4;
+    g.connect(cp); cp.connect(outNode());
+    var cnt = Math.round(shR(m.n[0], m.n[1]) * (1 + rar * .25)), t = t0;
+    for (var k = 0; k < cnt; k++){ m.hit(g, t, p * shR(.96, 1.04), (1 - k / (cnt + 2) * .5) * shR(.75, 1.1)); t += shR(m.gap[0], m.gap[1]) * (1 + rar * .1); }
+    if (rar >= 2) shBody(g, t0, {f:shR(70, 85), f2:45, v:.35 + rar * .1, dec:.25 + rar * .05});   // rarer: a deeper weight underneath
+    if (rar >= 3) shBody(g, t + .04, {f:62, f2:40, v:.45, dec:.35});                            // legendary: the case settles with a heavy thud
+  }
   function rattleTone(heavy, w){
     for (var i = 0; i < 4; i++){ var f = heavy ? 380 + Math.random() * 260 : 900 + Math.random() * 700; noise(0.035, heavy ? .5 : .35, 'bandpass', f, 3, w + i * .045, 0, 3); }
   }
@@ -6358,16 +6440,7 @@ var T3 = (function(){
     if (fromPhone && !csv.drag) csv.vy -= 9;                               // the phone shook: the case jumps in your hands
     var it = preGet(selCase), lv = it ? Math.max(0, Math.min(5, it.fx || 0)) : 0, heavy = lv >= 2, cs = $('caseScreen');
     try { initAudio(); } catch(e){} sfxLoad();
-    var k = 'rattle' + (1 + Math.floor(Math.random() * 3)), j = .94 + Math.random() * .12;
-    // every rarity rattles differently, so a shake tells you roughly what is inside
-    try {
-      if (lv === 0){ sfx(k, .7, 1.12 * j, 0, function(){ rattleTone(false, 0); }); }                                  // Common: a light, dry rattle
-      else if (lv === 1){ sfx(k, .78, 1.02 * j, 0, function(){ rattleTone(false, 0); }); tone('triangle', 2300 + Math.random() * 300, .04, .05, 0, .05); }   // Rare: a rattle with a small metal clink
-      else if (lv === 2){ sfx(k, .85, .9 * j, 0, function(){ rattleTone(true, 0); }); tone('square', 1500, .03, .035, 0, .04); tone('square', 1180, .03, .03, 0, .1); }   // Epic: a heavier knock and two clinks
-      else if (lv === 3){ sfx(k, .9, .8 * j, 0, function(){ rattleTone(true, 0); }); tone('sine', 55, .3, .16, 42, 0); tone('sine', 1760, .12, .03, 0, .08); }   // Mythic: a low rumble under the rattle
-      else if (lv === 4){ sfx(k, .9, .76 * j, 0, function(){ rattleTone(true, 0); }); tone('sine', 1318, .35, .05, 0, .06); tone('sine', 1976, .3, .035, 0, .13); }   // Legendary: a bell rings inside
-      else { sfx(k, .9, .72 * j, 0, function(){ rattleTone(true, 0); }); [1047, 1397, 1760, 2349].forEach(function(f, q){ tone('sine', f, .16, .03, f * 1.02, .05 + q * .06); }); tone('sine', 48, .35, .14, 38, 0); }   // Cosmic: a rumble and a rising sparkle
-    } catch(e){}
+    try { matShake(it, lv); } catch(e){}                 // the rattle follows the material of the item that's about to drop
     if (heavy){
       sfx('thud2', .45, .7, .06, function(){ tone('sine', 70, 0.14, 0.14, 0, .06); });
       cs.classList.remove('heavy'); void cs.offsetWidth; cs.classList.add('heavy'); setTimeout(function(){ cs.classList.remove('heavy'); }, 600);
@@ -11999,9 +12072,9 @@ var T3 = (function(){
     try { sfxStinger(p); shake(12, 380); buzz([30, 30, 60]); } catch(e){}
     if (BG.onPhase) BG.onPhase(p);
   }
-  function bgMiss(el){
+  function bgMiss(el, soft){
     if (!BG || BG.done) return;
-    heatReset(); playWrong(); shake(10, 240);
+    heatReset(); playWrong(); if (soft) shake(3, 160); else shake(10, 240);
     if (el){ el.classList.add('wrong'); setTimeout(function(){ el.classList.remove('wrong'); }, 320); }
     if (BG.own){ BG.strikes++; bgHearts(); if (BG.strikes >= BG.max) bgLose(); return; }
     if (vs && vs.shared){ BG.vm = (BG.vm || 0) + 1; if (BG.vm >= 2) bgLose(); else toast('Careful! One more miss and the boss wins'); return; }
@@ -12020,7 +12093,7 @@ var T3 = (function(){
     var r = BG && BG.root; if (!r) return;
     r.style.pointerEvents = 'none';
     var n = 0;
-    Array.prototype.forEach.call(r.querySelectorAll('.box, .fuserg, .oc, .bring, .obal, .oend'), function(el){
+    Array.prototype.forEach.call(r.querySelectorAll('.box, .fuserg, .bombfx, .oc, .bring, .obal, .oend'), function(el){
       if (!el.classList.contains('box')){ el.style.transition = 'opacity .2s'; el.style.opacity = '0'; return; }
       if (el.style.visibility === 'hidden' || el.dataset.gone === '1') return;
       var k = n++;
@@ -12173,6 +12246,36 @@ var T3 = (function(){
   }
 
   /* Bomb Squad: bombs with ticking fuses; tap them before they blow. Hard+: dud bombs (✖) must be left alone */
+  function bombPuff(b, n, tip){
+    if (settings.reduce || !BG || !BG.root) return;
+    for (var i = 0; i < n; i++){
+      var q = document.createElement('i'); q.className = 'bpuff';
+      q.style.left = (tip ? tip[0] : b.x + 28) - 5 + 'px'; q.style.top = (tip ? tip[1] : b.y + 28) - 5 + 'px';
+      q.style.setProperty('--x', (Math.random() * 44 - 22) + 'px'); q.style.animationDelay = i * .06 + 's';
+      BG.root.appendChild(q); (function(q){ setTimeout(function(){ q.remove(); }, 1200); })(q);
+    }
+  }
+  function bombNz(t, type, f, f2, qq, v, dec){
+    if (!ac || !soundOn) return;
+    var len = Math.floor(ac.sampleRate * (dec + .05)), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    var src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = buf; fl.type = type; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(f2, t + dec); fl.Q.value = qq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + dec);
+    src.connect(fl); fl.connect(g); g.connect(outNode()); src.start(t); src.stop(t + dec + .05);
+  }
+  function bombFizz(){ try { if (!ac) return; var t = ac.currentTime + .01; bombNz(t, 'bandpass', 3200, 2800, 6, .35, .03); bombNz(t + .03, 'highpass', 5000, 1500, .7, .22, .45); } catch(e){} }
+  function bombPop(){ try { if (!ac) return; var t = ac.currentTime + .01; bombNz(t, 'lowpass', 500, 120, .8, .7, .25); } catch(e){} }
+  function bombSnip(b){
+    var tip = null;
+    if (b.fx){
+      try { var k = Math.max(0, 1 - (b.end - performance.now()) / b.fuse), pt = b.fx.fz.getPointAtLength(b.fx.L * (1 - k)); tip = [b.x + 28 - 39 + pt.x, b.y + 28 - 58 + pt.y]; } catch(e){}
+      b.fx.spk.style.display = 'none'; b.fx.rng.style.display = 'none';
+      var host = b.rg; setTimeout(function(){ if (host) host.remove(); }, 600);
+    }
+    b.el.classList.add('snip');
+    bombPuff(b, 3, tip); bombFizz(); buzz(10);
+  }
   function bgBomb(){
     var T = bossTier(), D = bossD(), B = bgStart('bomb', 14 + T * 4), A = bgArena(), tok = B.tok, s = 56, live = [], maxLive = 4 + T;
     msg.textContent = '☠ Bomb Squad — tap every bomb before its ring closes!';
@@ -12190,12 +12293,21 @@ var T3 = (function(){
       var dud = false, fuse = Math.max(1150, 3000 / D) * [1, .88, .76][B.phase - 1];
       var armor = false;        // no armored bombs: every bomb is one tap
       var el = bgBox(p[0], p[1], s, '💣', 'bomb' + (dud ? ' dud' : '') + (armor ? ' armor' : ''));
+      el.classList.add('ib');
       var b = {el: el, x: p[0], y: p[1], end: performance.now() + fuse, dud: dud, fuse: fuse, done: false, hp: armor ? 2 : 1}, rg = null;
       if (!dud){
-        rg = document.createElement('div'); rg.className = 'fuserg';
-        rg.style.cssText = 'left:' + p[0] + 'px;top:' + p[1] + 'px;box-sizing:border-box;width:' + s + 'px;height:' + s + 'px';
+        // fuse, spark and pulsing ring drawn over the bomb (the bomb's centre is at 39,58 in this 78x96 frame)
+        rg = document.createElement('div'); rg.className = 'bombfx';
+        rg.style.cssText = 'left:' + (p[0] + s / 2 - 39) + 'px;top:' + (p[1] + s / 2 - 58) + 'px;width:78px;height:96px';
+        rg.innerHTML = '<svg viewBox="0 0 78 96" aria-hidden="true"><circle class="rng" cx="39" cy="58" r="38" fill="none" stroke="#ff8a2a" stroke-width="3" style="transform-origin:39px 58px"/>' +
+          '<rect x="33" y="23" width="12" height="9" rx="2" fill="#3a3a3a" stroke="#000" stroke-width="1.5"/>' +
+          '<path d="M39 23 C39 11 50 7 58 11 S70 3 72 -3" fill="none" stroke="#3b2a1a" stroke-width="3.5" stroke-linecap="round"/>' +
+          '<path class="fz" d="M39 23 C39 11 50 7 58 11 S70 3 72 -3" fill="none" stroke="#e8c48a" stroke-width="3.5" stroke-linecap="round"/>' +
+          '<g class="spk"><circle r="6" fill="#ffb02e" opacity=".55"/><circle r="3" fill="#fff6b0"/></g></svg><span class="tag">' + (settings.lang === 'uk' ? 'ТИСНИ' : 'TAP') + '</span>';
         B.root.appendChild(rg);
-        try { rg.animate([{transform: 'scale(2.3)', opacity: .25, borderColor: '#ffd24a'}, {transform: 'scale(1)', opacity: 1, borderColor: '#ff3b1f'}], {duration: fuse, easing: 'linear', fill: 'forwards'}); } catch(e){}
+        var fz = rg.querySelector('.fz'), FL = 60; try { FL = fz.getTotalLength() || 60; } catch(e){}
+        fz.style.strokeDasharray = FL + ' ' + FL;
+        b.fx = {fz: fz, L: FL, spk: rg.querySelector('.spk'), rng: rg.querySelector('.rng')};
       }
       b.rg = rg;
       live.push(b);
@@ -12203,12 +12315,29 @@ var T3 = (function(){
         if (!bgLive(tok) || b.done) return;
         if (!dud && b.hp > 1){ b.hp--; el.classList.remove('armor'); fxRing(b.x + s / 2, b.y + s / 2, '#9fd0ff', 2); try { tone('square', 700, .07, .22, 420); } catch(e){} buzz(10); return; }
         b.done = true;
-        live.splice(live.indexOf(b), 1); if (b.rg) b.rg.remove();
+        live.splice(live.indexOf(b), 1); if (b.rg && !b.fx) b.rg.remove();
         if (dud){ bgMiss(el); el.remove(); return; }
-        el.dataset.gone = '1'; bgSmash(el); el.style.visibility = 'hidden'; el.style.pointerEvents = 'none'; bgHit(el);
-        setTimeout(function(){ el.remove(); }, 500);
+        el.dataset.gone = '1'; el.style.pointerEvents = 'none'; bgHit(el);
+        bombSnip(b);                                   // snip the fuse: the spark goes out with a fizzle, no explosion
+        setTimeout(function(){ el.remove(); }, 700);
       });
     }
+    (function vis(){                                   // fuse burns from the tip, the spark rides it, the ring pulses faster as it shortens
+      if (!bgLive(tok)) return;
+      var now = performance.now();
+      live.forEach(function(b){
+        if (!b.fx) return;
+        var k = Math.max(0, Math.min(1, 1 - (b.end - now) / b.fuse)), f = b.fx;
+        f.fz.style.strokeDashoffset = (f.L * k).toFixed(1);
+        try { var pt = f.fz.getPointAtLength(f.L * (1 - k)); f.spk.setAttribute('transform', 'translate(' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1) + ') scale(' + (.85 + Math.random() * .4).toFixed(2) + ')'); } catch(e){}
+        var pu = .5 + .5 * Math.sin(now / 1000 * (1.6 + k * 9) * Math.PI);
+        f.rng.style.transform = 'scale(' + (1 - k * .18 + pu * .05).toFixed(3) + ')';
+        f.rng.style.opacity = (.35 + .55 * pu * (.4 + k)).toFixed(2);
+        f.rng.setAttribute('stroke', k > .7 ? '#ff3b1f' : '#ff8a2a');
+        b.rg.classList.toggle('hot', k > .5);
+      });
+      requestAnimationFrame(vis);
+    })();
     (function tick(){
       if (!bgLive(tok)) return;
       var now = performance.now();
@@ -12219,12 +12348,12 @@ var T3 = (function(){
         if (rem <= 0 && !b.done){
           b.done = true; live.splice(live.indexOf(b), 1); if (b.rg) b.rg.remove();
           if (!b.dud){
-            fxRing(b.x + s / 2, b.y + s / 2, '#ff5a1f', 4); bgMiss(b.el);
+            bombPuff(b, 6); bombPop(); bgMiss(b.el, true);   // a small dull pop and smoke, no big blast
             live.forEach(function(o){                                  // shockwave: nearby bombs burn faster
               if (Math.abs(o.x - b.x) < 150 && Math.abs(o.y - b.y) < 150){ o.end -= 300; if (o.rg) try { o.rg.getAnimations().forEach(function(a){ a.currentTime = Math.min(o.fuse, (a.currentTime || 0) + 300); }); } catch(e){} }
             });
           }
-          b.el.remove();
+          setTimeout(function(){ b.el.remove(); }, 260);
         }
       });
       if (Math.random() < 0.09 * D) { spawn(); if (B.phase >= 3 && Math.random() < .3) spawn(); }

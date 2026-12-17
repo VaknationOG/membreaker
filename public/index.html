@@ -4581,11 +4581,13 @@ var T3 = (function(){
   if (['numbers','reverse','letters','colors'].indexOf(twist) < 0) twist = 'numbers';
 
   // Accessibility & comfort settings
-  var DEFAULT_SET = {quality:'normal', bossTier:'normal', ambient:true, music:true, oppSnd:true, sound:true, haptics:true, reduce:false, cb:false, large:false, contrast:false, slow:false, fast:false, lang:'en'};
+  var DEFAULT_SET = {quality:'normal', bossTier:'normal', ambient:true, music:true, oppSnd:true, sound:true, haptics:true, reduce:false, cb:false, large:false, contrast:false, slow:false, fast:false, lang:'en', rmv:0};
   var settings = {}, savedSet = null;
   try { savedSet = JSON.parse(localStorage.getItem('unbox_settings') || 'null'); } catch(e){}
   Object.keys(DEFAULT_SET).forEach(function(k){ settings[k] = (savedSet && k in savedSet) ? savedSet[k] : DEFAULT_SET[k]; });
-  if (!savedSet){ try { settings.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){} }
+  // animations stay on unless the player turns Reduce motion on in the game's own settings. Older copies switched it on by
+  // themselves when the phone had Reduce Motion on (common on iPhone), which hid every shake and animation: switch that off once
+  if (!settings.rmv){ settings.reduce = false; settings.rmv = 1; try { localStorage.setItem('unbox_settings', JSON.stringify(settings)); } catch(e){} }
   var soundOn = settings.sound;
   // finishes were renamed: Tinted -> Striped, Obsidian -> Magma
   var MIG = {tint:'strp', obsi:'magm'};
@@ -7865,7 +7867,9 @@ var T3 = (function(){
     if (!lastItem) return;
     equip(lastItem.item.skin, FINS[lastItem.item.rar].id, false);
     toast('Equipped: ' + skinById(lastItem.item.skin).name + ' | ' + FINS[lastItem.item.rar].name);
-    $('caseResult').classList.remove('show'); fillIdleReel(); renderCaseScreen();
+    $('caseResult').classList.remove('show'); fillIdleReel();
+    // back to a fresh case on the stand, so the next one waits for its clips again
+    if ($('caseScreen').classList.contains('stagemode')) caseAfter(); else renderCaseScreen();
   });
 
   function goldCount(){ return goldDay === todayKey() ? goldN : 0; }

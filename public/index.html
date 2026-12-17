@@ -3399,6 +3399,7 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
 @keyframes t3cue{50%{opacity:.85}}
 .t3-tap{position:absolute;inset:0;z-index:8;pointer-events:none;-webkit-tap-highlight-color:transparent}
 .parked:not(.done) .t3-tap{pointer-events:auto;cursor:pointer}
+.parked:not(.done) .t3-world,.parked:not(.done) .t3-world *{cursor:pointer}   /* iPhone only sends taps to elements marked clickable */
   /* ---------- delivery truck (T3) inside the game, and the Dock tab on the Cases page ---------- */
   .t3{z-index:9990}
   .t3,.t3 *{box-sizing:content-box}
@@ -3870,8 +3871,10 @@ var T3 = (function(){
     function chunk(){
       if (!gc.isConnected && !sync) return;
       var t0 = Date.now(), top = left;
-      while (left > 0 && (sync || Date.now() - t0 < 24)){ for (var n = 0; n < 6 && left > 0; n++) row(--left); }
-      gy0.putImageData(img, 0, y0, 0, left, CW, top - left);
+      try {
+        while (left > 0 && (sync || Date.now() - t0 < 24)){ for (var n = 0; n < 6 && left > 0; n++) row(--left); }
+        gy0.putImageData(img, 0, y0, 0, left, CW, top - left);
+      } catch(e){ left = 0; }   // a failed paint still lets the door open
       if (left > 0) requestAnimationFrame(chunk); else if (ready) ready();
     }
     chunk();
@@ -4312,7 +4315,9 @@ var T3 = (function(){
     // how far a screen point is from an element's box on screen (0 inside)
     function gap(el, x, y){ var r = el.getBoundingClientRect(); return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); }
     function nearest(list, x, y, max){ var best = null, bd = max; Array.prototype.forEach.call(list, function(el){ var d = gap(el, x, y); if (d <= bd){ bd = d; best = el; } }); return best; }
-    root.querySelector('.t3-tap').addEventListener('click', function(e){
+    // taps are heard on the whole scene, not only the flat tap layer: on iPhone the 3D truck can sit above that layer and swallow the tap
+    root.addEventListener('click', function(e){
+      if (e.target && e.target.closest && e.target.closest('.t3-x')) return;
       if (!parked || done) return;
       var x = e.clientX, y = e.clientY;
       if (!opened){
@@ -4355,10 +4360,11 @@ var T3 = (function(){
     var paint = canPaint(), K = keys(zf), gone = false, tm = 0;
     root.innerHTML = '<div class="t3-world"><div class="t3-shk">' + (paint ? '<canvas class="t3-bg"></canvas><canvas class="t3-bg2"></canvas>' : '<div class="t3-sky"></div>' + ground(Wv, Hv, hz)) + '<div class="t3-haze"></div>' +
       '<div class="t3-dock"></div><i class="t3-bmp l"></i><i class="t3-bmp r"></i><div class="t3-shut"><i></i></div><div class="t3-post l"></div><div class="t3-post r"></div><div class="t3-top"></div></div></div>';
-    function open(){ if (gone || !o.open) return; root.classList.add('lift'); if (o.audio) try { o.audio.shutter(1.9); } catch(e){} }
+    function open(){ if (gone || !o.open || root.classList.contains('lift')) return; root.classList.add('lift'); if (o.audio) try { o.audio.shutter(1.9); } catch(e){} }
     if (paint) try { yard(root.querySelector('.t3-bg2'), root.querySelector('.t3-bg'), Wv, Hv, hz, dk, zf, K, false, function(){ tm = setTimeout(open, 200); }); } catch (e){ paint = false; }
     if (!paint) tm = setTimeout(open, 300);
-    return {close: function(){ gone = true; clearTimeout(tm); }};
+    var tm2 = setTimeout(open, 4000);   // the door rolls up even if painting the yard stalls (it can on iPhone)
+    return {close: function(){ gone = true; clearTimeout(tm); clearTimeout(tm2); }};
   }
   return {play: play, dock: dock, Audio: Audio3, keys: keys, hermite: hermite};
 })();
@@ -7250,11 +7256,13 @@ var T3 = (function(){
     return '<i class="rg"></i><i class="rr"></i><svg class="rs" viewBox="-50 -50 100 100"><g fill="none" stroke="' + col + '" stroke-opacity=".25" stroke-width="6" stroke-linejoin="round">' + DX_SHAPE[lv] + '</g><g fill="' + col + '" fill-opacity=".22" stroke="' + col + '" stroke-width="1.6" stroke-linejoin="round">' + DX_SHAPE[lv] + '</g></svg>';
   }
   var trkA3 = null;
+  var trkNoSnd = false;   // set if the truck's sound can't start on this phone, so the truck plays silent instead of not at all
   function trkAudio(){
     if (!settings.sound || typeof T3 === 'undefined') return null;
     try { initAudio(); } catch(e){}
     if (!ac || !post) return null;
-    if (!trkA3) trkA3 = T3.Audio(ac, post);
+    if (trkNoSnd) return null;
+    if (!trkA3) try { trkA3 = T3.Audio(ac, post); } catch(e){ trkNoSnd = true; return null; }
     try { if (ac.state === 'suspended') ac.resume(); } catch(e){}
     return trkA3;
   }
@@ -7346,7 +7354,14 @@ var T3 = (function(){
         var qm = q.m || 'normal';
         if (q.rank === 1 && qm === 'normal' && !q.test){ scrap += 100; save(); }
         if (q.rank < 3){ if (dockT3){ dockT3.close(); dockT3 = null; } $('cdock').innerHTML = ''; $('cdock').removeAttribute('data-k'); }   // free the dock scene's canvases while the truck plays
-        truckDeliver(q.rank, q.test, function(){ dockRender(true); }, qm);
+        try { truckDeliver(q.rank, q.test, function(){ dockRender(true); }, qm); }
+        catch(e){
+          // try once more without sound before giving up, so a phone that can't play the truck's audio still gets the truck
+          Array.prototype.forEach.call(document.querySelectorAll('body > .t3:not(.t3-dk)'), function(n){ n.remove(); }); document.body.classList.remove('trk-on');
+          trkNoSnd = true;
+          try { truckDeliver(q.rank, q.test, function(){ dockRender(true); }, qm); }
+          catch(e2){ Array.prototype.forEach.call(document.querySelectorAll('body > .t3:not(.t3-dk)'), function(n){ n.remove(); }); document.body.classList.remove('trk-on'); if (q.rank === 1 && qm === 'normal' && !q.test){ scrap -= 100; save(); } toast('The truck could not start. Try again'); dockRender(true); return; }
+        }
         dockSet(M);
       };
     } else {

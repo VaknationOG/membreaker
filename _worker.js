@@ -114,12 +114,16 @@ const GIFTS = {
   '89c43453b64558719e7147c62cc1c0fa7f5abf450f9b71066da6be47cd9b920d': {inv: {cn: 10, cz: 10, se: 10, we: 10, nc: 10, sk: 10, ho: 10, wp: 10, bs: 10}},
   '62f0f67683a43736f753e945201902346b52d18bf1f5d4b6cbceb7b06909f392': {inv: {cn: 1, cz: 1, se: 1}}
 };
-async function redeem(body, user, kv, now){
+// the test copy only (env.TEST): one extra code so cases can be tried there; the live worker never reads this
+const TEST_GIFTS = {
+  'eb8a351f02b125ac48c766b7d50d679377099cae1f5a8c1160a824e3e8da1e23': {inv: {cn: 20, cz: 20, se: 20, we: 20, nc: 20, sk: 20, ho: 20, wp: 20, bs: 20}}
+};
+async function redeem(body, user, kv, now, test){
   const tk = 'gtry-' + user.id, tr = (await kv.get(tk, 'json')) || {n: 0, t: now};
   if (now - tr.t > 600e3){ tr.n = 0; tr.t = now; }
   if (tr.n >= 8) return J({error: 'wait'}, 429);
   const code = String((body && body.code) || '').replace(/\s+/g, '').toUpperCase().slice(0, 32);
-  const h = code ? await sha256hex('mbgift:' + code) : '', g = Object.prototype.hasOwnProperty.call(GIFTS, h) ? GIFTS[h] : null;
+  const h = code ? await sha256hex('mbgift:' + code) : '', g = Object.prototype.hasOwnProperty.call(GIFTS, h) ? GIFTS[h] : (test && Object.prototype.hasOwnProperty.call(TEST_GIFTS, h) ? TEST_GIFTS[h] : null);
   if (!g){ tr.n++; await kv.put(tk, JSON.stringify(tr), {expirationTtl: 900}); return J({error: 'code'}, 404); }
   const id = h.slice(0, 16);
   const out = await rmw(kv, 'gift-' + user.id, d => {
@@ -211,7 +215,7 @@ export async function api(body, env, now = Date.now(), ip = ''){
     }
     return J({ready: !done, i, streak, next, d7: done && i === 6 ? D7[(wk + 2) % 3] : D7[wk % 3]});
   }
-  if (a === 'redeem') return redeem(body, user, kv, now);
+  if (a === 'redeem') return redeem(body, user, kv, now, !!env.TEST);
   { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk}; }   // the name set in the game, if any
   if (!modeOk(body.mode, now)) return J({error: 'mode'}, 400);
   const key = 'lb-' + body.mode;

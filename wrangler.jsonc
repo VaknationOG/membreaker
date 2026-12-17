@@ -1,0 +1,10 @@
+{
+  // MemBreaker: the game page (public/) and the server (_worker.js) on Cloudflare Workers.
+  // The bot token, admin id and owner PIN are Cloudflare secrets, never in this file.
+  "name": "membraker",
+  "main": "_worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "kv_namespaces": [{ "binding": "DB", "id": "36cdd3f2c68a499aa19d73e35c11de9c" }],
+  "keep_vars": true
+}

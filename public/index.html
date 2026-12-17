@@ -7949,9 +7949,16 @@ var T3 = (function(){
     if (!init) return Promise.reject(new Error('notg'));
     body.initData = init;
     try { if (body.action === 'submit' || body.action === 'top') body.nick = vsMyName(); } catch(e){}   // the ranks show the name set in the game, not the Telegram name
+    try { if (body.action === 'submit' || body.action === 'top') body.pf = rankPf(); } catch(e){}   // the ranks show the picture, flag and box too
     return fetch('/api', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
-      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || 'err'); return j; }); });
+      .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || 'err');
+        if (j.needPic && body.pf && body.pf.pv){ var pu = upPic(); if (pu) lbCall({action: 'pic', pu: pu, pv: body.pf.pv}).catch(function(){}); }   // the server keeps an uploaded picture once
+        return j; }); });
   }
+  function picVer(s){ var h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); }
+  function rankPf(){ var a = myAv(), o = {cc: myCC() || undefined, sk: skin.id, fn: finId};
+    if (a === 'tg') o.tg = 1; else if (a === 'up') o.pv = picVer(upPic()); else o.av = a;
+    return o; }
   function lbSubmit(m, sc){ if (!tgInit() || !(sc > 0) || stats.cheated) return; lbCall({action: 'submit', mode: m, score: Math.floor(sc), ft: featPack()}).catch(function(){}); }
   /* daily rank: one board per UTC day, fed by the Daily mode score; the server pays the day's winner */
   function dUtc(){ return new Date().toISOString().slice(0, 10); }

@@ -61,17 +61,18 @@ export async function verifyInit(initData, botToken, maxAgeSec = 3 * 86400, now 
     if (!ad || now / 1000 - ad > maxAgeSec) return null;
     const u = JSON.parse(p.get('user') || 'null');
     if (!u || !u.id) return null;
-    return {id: String(u.id), name: String(u.first_name || u.username || 'Player').slice(0, 20)};
+    const ph = typeof u.photo_url === 'string' && u.photo_url.length < 600 && /^https:\/\/[^"'\s()\\<>]+$/.test(u.photo_url) ? u.photo_url : '';
+    return {id: String(u.id), name: String(u.first_name || u.username || 'Player').slice(0, 20), photo: ph};
   } catch (e) { return null; }
 }
 
 /* ---------- storage helpers ---------- */
 async function getJ(kv, key){ return (await kv.get(key, 'json')) || {}; }
 async function rmw(kv, key, fn){ const d = await getJ(kv, key); const out = fn(d); if (out.write !== false) await kv.put(key, JSON.stringify(out.data)); return out; }
-function ranked(data){ return Object.entries(data).map(([id, v]) => ({id, n: v.n, s: v.s, t: v.t || 0, f: v.f})).sort((a, b) => b.s - a.s || a.t - b.t || a.id.localeCompare(b.id)); }
+function ranked(data){ return Object.entries(data).map(([id, v]) => ({id, n: v.n, s: v.s, t: v.t || 0, f: v.f, p: v.p})).sort((a, b) => b.s - a.s || a.t - b.t || a.id.localeCompare(b.id)); }
 function view(data, uid){
   const all = ranked(data), idx = all.findIndex(r => r.id === uid);
-  return {top: all.slice(0, 100).map((r, i) => ({rank: i + 1, name: r.n, score: r.s, me: r.id === uid, ft: r.f || undefined})), total: all.length, me: idx < 0 ? null : {rank: idx + 1, score: all[idx].s}};
+  return {top: all.slice(0, 100).map((r, i) => ({rank: i + 1, name: r.n, score: r.s, me: r.id === uid, ft: r.f || undefined, pf: r.p || undefined})), total: all.length, me: idx < 0 ? null : {rank: idx + 1, score: all[idx].s}};
 }
 // which boards exist: the fixed modes, one daily board per UTC day, one weekly-event board per week
 export function modeOk(m, now = Date.now()){
@@ -90,6 +91,20 @@ function cleanFt(ft){
   const out = ft.slice(0, 3).map(x => (typeof x === 'string' && /^[a-z0-9_]{1,24}:[a-z0-9_]{1,16}$/.test(x)) ? x : '');
   return out.some(Boolean) ? out : undefined;
 }
+// the player's look on the ranks: flag, picture (their Telegram photo, a built-in avatar, or a picture they uploaded), and the box they play with
+function cleanPf(pf, user, pk){
+  if (!pf || typeof pf !== 'object') return undefined;
+  const o = {};
+  if (typeof pf.cc === 'string' && /^[A-Z]{2}$/.test(pf.cc)) o.cc = pf.cc;
+  if (typeof pf.sk === 'string' && /^[a-z0-9_]{1,24}$/.test(pf.sk)) o.sk = pf.sk;
+  if (typeof pf.fn === 'string' && /^[a-z0-9_]{1,16}$/.test(pf.fn)) o.fn = pf.fn;
+  if (pf.tg && user.photo) o.ph = user.photo;                                    // the photo comes from Telegram's signed sign-in, never from the page
+  else if (Number.isInteger(pf.av) && pf.av >= 0 && pf.av < 200) o.av = pf.av;
+  else if (typeof pf.pv === 'string' && /^[a-z0-9]{1,16}$/.test(pf.pv)){ o.pk = pk; o.pv = pf.pv; }
+  return Object.keys(o).length ? o : undefined;
+}
+const PIC_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/]+=*)$/;
+async function picKey(uid){ return (await sha256hex('pic:' + uid)).slice(0, 16); }
 async function tgApi(token, method, body){
   const r = await fetch('https://api.telegram.org/bot' + token + '/' + method, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   return r.json();
@@ -218,27 +233,39 @@ export async function api(body, env, now = Date.now(), ip = ''){
     return J({ready: !done, i, streak, next, d7: done && i === 6 ? D7[(wk + 2) % 3] : D7[wk % 3]});
   }
   if (a === 'redeem') return redeem(body, user, kv, now, !!env.TEST);
-  { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk}; }   // the name set in the game, if any
+  if (a === 'pic'){   // a picture the player uploaded, kept once and shown on the ranks at /pic/<key>
+    const pu = String(body.pu || ''), pv = String(body.pv || '');
+    if (pu.length > 40000 || !PIC_RE.test(pu) || !/^[a-z0-9]{1,16}$/.test(pv)) return J({error: 'pic'}, 400);
+    const pk = await picKey(user.id);
+    await kv.put('pic-' + pk, JSON.stringify({pu, pv, t: now}));
+    return J({ok: true, pk});
+  }
+  { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk, photo: user.photo}; }   // the name set in the game, if any
   if (!modeOk(body.mode, now)) return J({error: 'mode'}, 400);
   const key = 'lb-' + body.mode;
+  const pf = (a === 'submit' || a === 'top') ? cleanPf(body.pf, user, await picKey(user.id)) : undefined;
+  let needPic = false;
+  if (pf && pf.pk){ const cur = await kv.get('pic-' + pf.pk, 'json'); if (!cur || cur.pv !== pf.pv) needPic = true; }
+  const same2 = (x, y) => JSON.stringify(x || null) === JSON.stringify(y || null);
   if (a === 'submit'){
     const s = body.score;
     if (!Number.isInteger(s) || s < 1 || s > MAX_SCORE) return J({error: 'score'}, 400);
     const ft = cleanFt(body.ft);
     const data = await getJ(kv, key), old = data[user.id];
     const better = !old || s > old.s, ftChanged = ft !== undefined && JSON.stringify(ft) !== JSON.stringify(old && old.f);
-    if (better || old.n !== user.name || ftChanged){
+    if (better || old.n !== user.name || ftChanged || (pf && !same2(pf, old.p))){
       const row = better ? {n: user.name, s, t: now} : {n: user.name, s: old.s, t: old.t};
       const f = ft !== undefined ? ft : (old && old.f); if (f) row.f = f;
+      const pp = pf || (old && old.p); if (pp) row.p = pp;
       data[user.id] = row;
       await kv.put(key, JSON.stringify(data));
     }
-    return J(view(data, user.id));
+    return J(Object.assign(view(data, user.id), needPic ? {needPic: true} : {}));
   }
   if (a === 'top'){
     const data = await getJ(kv, key), old = data[user.id];
-    if (old && old.n !== user.name){ old.n = user.name; await kv.put(key, JSON.stringify(data)); }   // a renamed player shows the new name right away
-    return J(view(data, user.id));
+    if (old && (old.n !== user.name || (pf && !same2(pf, old.p)))){ old.n = user.name; if (pf) old.p = pf; await kv.put(key, JSON.stringify(data)); }   // a renamed player, or a new picture or flag, shows right away
+    return J(Object.assign(view(data, user.id), needPic ? {needPic: true} : {}));
   }
   return J({error: 'action'}, 400);
 }
@@ -368,6 +395,14 @@ export class Relay {
 export default {
   async fetch(req, env){
     const p = new URL(req.url).pathname;
+    if (p.startsWith('/pic/')){   // uploaded pictures for the ranks
+      const pk = p.slice(5);
+      if (!/^[0-9a-f]{16}$/.test(pk) || !env.DB) return new Response('not found', {status: 404});
+      const rec = await env.DB.get('pic-' + pk, 'json'), m = rec && PIC_RE.exec(rec.pu || '');
+      if (!m) return new Response('not found', {status: 404});
+      const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+      return new Response(bin, {headers: {'Content-Type': 'image/' + m[1], 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff'}});
+    }
     if (p === '/ws'){
       if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('websocket only', {status: 426});
       if (!env.RELAY) return new Response('relay not set up', {status: 503});

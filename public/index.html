@@ -4315,13 +4315,13 @@ var T3 = (function(){
     // how far a screen point is from an element's box on screen (0 inside)
     function gap(el, x, y){ var r = el.getBoundingClientRect(); return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); }
     function nearest(list, x, y, max){ var best = null, bd = max; Array.prototype.forEach.call(list, function(el){ var d = gap(el, x, y); if (d <= bd){ bd = d; best = el; } }); return best; }
-    // taps are heard on the whole scene, not only the flat tap layer: on iPhone the 3D truck can sit above that layer and swallow the tap
+    // taps are heard on the whole scene, not only the flat tap layer: on iPhone the 3D truck can sit above that layer and swallow the tap; where the tap lands still decides which lock opens
     root.addEventListener('click', function(e){
       if (e.target && e.target.closest && e.target.closest('.t3-x')) return;
       if (!parked || done) return;
       var x = e.clientX, y = e.clientY;
       if (!opened){
-        if (swung < 2 && gap(root.querySelector('.t3-rear'), x, y) <= 30){ var p = nearest(root.querySelectorAll('.t3-bar:not(.off) .t3-pipe'), x, y, 1e9); if (p) release(p.closest('.t3-bar')); }
+        if (swung < 2){ var p = nearest(root.querySelectorAll('.t3-bar:not(.off) .t3-pipe,.t3-bar:not(.off) .t3-lev'), x, y, 26); if (p) release(p.closest('.t3-bar')); }   // only a tap on (or right by) a lock bar opens it
         return;
       }
       collect(nearest(root.querySelectorAll('.t3-case:not(.got)'), x, y, 14));

@@ -3051,7 +3051,7 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   /* menu never scrolls sideways and keeps no scrollbar, so the card and the button row stay dead centre on every phone */
   #overlay{overflow-x:hidden;scrollbar-width:none}
   #overlay::-webkit-scrollbar{display:none}
-  #overlay > #homeProf{max-width:100%;margin-left:auto!important;margin-right:auto!important;align-self:center!important;flex:none}
+  #overlay > #homeProf{max-width:100%;margin-left:auto!important;margin-right:auto!important;align-self:center!important;flex:none;left:auto!important;top:auto!important}   /* the old corner position (left/top 12px) was still nudging the card right and down */
   .hpsk{position:absolute!important;inset:0;z-index:0;border-radius:inherit;overflow:hidden;pointer-events:none;display:block}
   .hpsk .box{position:absolute;inset:-3px;width:auto!important;height:auto!important;margin:0;font-size:0;border-radius:0;transform:none!important;animation:none!important;outline:0!important;box-shadow:none!important;--ext:none}
   .hpsk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,9,13,.78),rgba(8,9,13,.45) 55%,rgba(8,9,13,.62))}
@@ -7722,6 +7722,7 @@ var T3 = (function(){
     var init = tgInit();
     if (!init) return Promise.reject(new Error('notg'));
     body.initData = init;
+    try { if (body.action === 'submit' || body.action === 'top') body.nick = vsMyName(); } catch(e){}   // the ranks show the name set in the game, not the Telegram name
     return fetch('/api', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
       .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || 'err'); return j; }); });
   }

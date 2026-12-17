@@ -134,7 +134,7 @@ async function redeem(body, user, kv, now){
 export async function api(body, env, now = Date.now(), ip = ''){
   const token = env.BOT_TOKEN, kv = env.DB;
   if (body && body.action === 'unlock') return unlock(body, env, ip, now);
-  const user = await verifyInit(body && body.initData, token, undefined, now);
+  let user = await verifyInit(body && body.initData, token, undefined, now);
   if (!user) return J({error: 'auth'}, 401);
   const a = body.action;
   if (a === 'whoami') return J({id: user.id, admin: !!env.ADMIN_ID && String(env.ADMIN_ID).trim() === user.id});
@@ -186,6 +186,7 @@ export async function api(body, env, now = Date.now(), ip = ''){
     return J({prizes: mine});
   }
   if (a === 'redeem') return redeem(body, user, kv, now);
+  { const nk = String(body.nick == null ? '' : body.nick).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12); if (nk && nk !== 'Player') user = {id: user.id, name: nk}; }   // the name set in the game, if any
   if (!modeOk(body.mode, now)) return J({error: 'mode'}, 400);
   const key = 'lb-' + body.mode;
   if (a === 'submit'){
@@ -202,7 +203,11 @@ export async function api(body, env, now = Date.now(), ip = ''){
     }
     return J(view(data, user.id));
   }
-  if (a === 'top') return J(view(await getJ(kv, key), user.id));
+  if (a === 'top'){
+    const data = await getJ(kv, key), old = data[user.id];
+    if (old && old.n !== user.name){ old.n = user.name; await kv.put(key, JSON.stringify(data)); }   // a renamed player shows the new name right away
+    return J(view(data, user.id));
+  }
   return J({error: 'action'}, 400);
 }
 

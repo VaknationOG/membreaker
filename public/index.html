@@ -10591,9 +10591,8 @@ var T3 = (function(){
   function giftRedeem(){
     var inp = $('giftIn'), row = $('giftrow'), c = (inp.value || '').replace(/\s+/g, '').toUpperCase();
     if (!c) return;
-    if (!tgInit()){ toast('Gift codes work inside Telegram'); return; }
     row.classList.add('busy');
-    lbCall({action: 'redeem', code: c}).then(function(j){
+    (tgInit() ? lbCall({action: 'redeem', code: c}) : fetch('/api', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'redeem', code: c, guest: (function(){ var g = ''; try { g = localStorage.getItem('mb_test_guest') || ''; } catch(e){} if (!/^[a-z0-9]{20}$/.test(g)){ g = ''; for (var i = 0; i < 20; i++) g += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]; try { localStorage.setItem('mb_test_guest', g); } catch(e){} } return g; })()})}).then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || 'err'); return j; }); })).then(function(j){
       row.classList.remove('busy');
       var n = 0;
       if (j.inv) for (var ik in j.inv) if (CT.some(function(k){ return k.id === ik; })){ var q = Math.max(0, Math.min(50, +j.inv[ik] || 0)); giveCase(ik, q); n += q; }
@@ -11228,12 +11227,11 @@ var T3 = (function(){
   function shake(px, ms){
     if (settings.reduce) return;
     try {
-      board.animate([
-        {transform:'translate(0,0)'},
-        {transform:'translate(' + rnd(-px, px) + 'px,' + rnd(-px, px) + 'px)'},
-        {transform:'translate(' + rnd(-px, px) + 'px,' + rnd(-px, px) + 'px)'},
-        {transform:'translate(0,0)'}
-      ], {duration: ms || 200, easing:'ease-out'});
+      var a = [rnd(-px, px), rnd(-px, px)], b = [rnd(-px, px), rnd(-px, px)], o = {duration: ms || 200, easing:'ease-out'};
+      function kf(s){ return [{transform:'translate(0,0)'}, {transform:'translate(' + s * a[0] + 'px,' + s * a[1] + 'px)'}, {transform:'translate(' + s * b[0] + 'px,' + s * b[1] + 'px)'}, {transform:'translate(0,0)'}]; }
+      board.animate(kf(1), o);
+      // the streak bar lives inside the board: move it the opposite way so it stays put in one spot on the right
+      var he = document.getElementById('heat'); if (he && he.animate) he.animate(kf(-1), o);
     } catch(e){}
   }
   function popText(x, y, text){

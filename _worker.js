@@ -123,7 +123,7 @@ async function redeem(body, user, kv, now, test){
   if (now - tr.t > 600e3){ tr.n = 0; tr.t = now; }
   if (tr.n >= 8) return J({error: 'wait'}, 429);
   const code = String((body && body.code) || '').replace(/\s+/g, '').toUpperCase().slice(0, 32);
-  const h = code ? await sha256hex('mbgift:' + code) : '', g = Object.prototype.hasOwnProperty.call(GIFTS, h) ? GIFTS[h] : (test && Object.prototype.hasOwnProperty.call(TEST_GIFTS, h) ? TEST_GIFTS[h] : null);
+  const h = code ? await sha256hex('mbgift:' + code) : '', g = (!user.guest && Object.prototype.hasOwnProperty.call(GIFTS, h)) ? GIFTS[h] : (test && Object.prototype.hasOwnProperty.call(TEST_GIFTS, h) ? TEST_GIFTS[h] : null);
   if (!g){ tr.n++; await kv.put(tk, JSON.stringify(tr), {expirationTtl: 900}); return J({error: 'code'}, 404); }
   const id = h.slice(0, 16);
   const out = await rmw(kv, 'gift-' + user.id, d => {
@@ -139,6 +139,8 @@ export async function api(body, env, now = Date.now(), ip = ''){
   const token = env.BOT_TOKEN, kv = env.DB;
   if (body && body.action === 'unlock') return unlock(body, env, ip, now);
   let user = await verifyInit(body && body.initData, token, undefined, now);
+  // the test copy only (env.TEST): someone opening it in a plain browser can still try the test gift code, as a guest with a random id from that browser
+  if (!user && env.TEST && body && body.action === 'redeem' && typeof body.guest === 'string' && /^[a-z0-9]{20}$/.test(body.guest)) user = {id: 'guest-' + body.guest, guest: true};
   if (!user) return J({error: 'auth'}, 401);
   const a = body.action;
   if (a === 'whoami') return J({id: user.id, admin: !!env.ADMIN_ID && String(env.ADMIN_ID).trim() === user.id});

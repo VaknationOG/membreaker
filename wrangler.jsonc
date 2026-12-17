@@ -1,10 +1,12 @@
 {
-  // MemBreaker: the game page (public/) and the server (_worker.js) on Cloudflare Workers.
-  // The bot token, admin id and owner PIN are Cloudflare secrets, never in this file.
-  "name": "membraker",
+  // TEST COPY of MemBreaker (branch "test"). Same code as main, with the test tools kept in.
+  // Its own worker and its own KV, never the live ones. No Stars sales and no bot webhook here.
+  // The bot token is a Cloudflare secret on this worker, never in this file.
+  "name": "membraker-test",
   "main": "_worker.js",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
-  "kv_namespaces": [{ "binding": "DB", "id": "36cdd3f2c68a499aa19d73e35c11de9c" }],
+  "kv_namespaces": [{ "binding": "DB", "id": "95e79925a60a4eeda2939704483460cb" }],
+  "vars": { "TEST": "1" },
   "keep_vars": true
 }

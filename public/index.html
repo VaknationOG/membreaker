@@ -2715,6 +2715,11 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   .skc.sphw{position:relative;width:var(--s);height:var(--s);transform:none!important;animation:none!important;transform-style:flat}
   .skc.sphw>.cobj{position:absolute;left:0;top:0}
   .rso-cube .skc.sphw{margin:auto}
+  /* the coin: the real coin model (two faces and a ribbed edge all the way round), turned by whatever holds it */
+  .skc.coinw{position:relative;width:var(--s);height:var(--s);animation:none!important;transform-style:preserve-3d}
+  .skc.coinw>.cobj{position:absolute;left:0;top:0}
+  .rso-cube .skc.coinw{margin:auto}
+  .rso-cube .coinw .c3d,#rbig .dx-rot .coinw .c3d{animation:none;transform:none}
   /* flat round tiles (the case reel, the game board) get a lit top and a shaded edge, so a ball looks like a ball there too */
   .shp-sph .box:not(.skf):not(.shard){isolation:isolate}
   .shp-sph .box:not(.skf):not(.shard)::before{content:'';position:absolute;inset:-1px;border-radius:50%;pointer-events:none;z-index:-1;
@@ -3444,7 +3449,7 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
 
     <div id="pauseov"><div class="pcard"><h2>Paused</h2><button class="smallbtn" id="pzGo">Resume</button><button class="smallbtn" id="pzQuit">End run</button></div></div>
     <div id="overlay">
-      <button id="homeProf" aria-label="Profile"></button><div class="logo"><h1><span class="l1">Mem</span><span class="l2">Breaker</span></h1><div class="tag">Remember · Smash · Repeat</div></div>
+      <button id="homeProf" aria-label="Profile"></button><div class="logo"><h1><span class="l1">Mem</span><span class="l2">Breaker</span></h1></div>
       <div id="result"><div class="big" id="ovbig"></div><div id="ovtext"></div><button class="smallbtn" id="cardBtn">Share card</button><button class="smallbtn" id="chalBtn">Challenge a friend</button></div>
       <div id="stage"><div class="floor"></div><div class="box" id="stagebox">1</div></div>
       <button id="modeBtn"><small>Mode</small><b id="modeName"></b><span class="car">▾</span></button>
@@ -6304,7 +6309,7 @@ var T3 = (function(){
   }
   function skCube(id, fin, sz, all){
     var s = skinById(id);   // all: a box that turns all the way round needs its back and bottom too
-    if (isSph(s)) return sphHTML(s, fin, sz);
+    if (isRnd(s)) return sphHTML(s, fin, sz);
     return '<div class="skc ' + skinCls(s) + ' theme-' + (s.themeCls || s.id) + ' fin-' + fin + '" style="--s:' + sz + 'px">' +
       (all ? ['b', 'd', 'l', 'r', 't', 'f'] : ['l', 'r', 't', 'f']).map(function(f){ return '<div class="box skf skf-' + f + '" style="--h:' + s.hue + '"></div>'; }).join('') + rndX(s) + '</div>';
   }
@@ -6630,7 +6635,7 @@ var T3 = (function(){
     var s = skinById(it.skin), fin = FINS[it.roll2 ? 0 : it.rar].id, T = settings.fast ? .5 : 1, D = Math.round((1300 + rar * 160) * T), fin2 = false;
     var ov = document.createElement('div'); ov.className = 'rso'; ov.style.setProperty('--rc', rc(rar)); ov.style.setProperty('--cc', caseCol(caseById(it.cs)));
     ov.innerHTML = '<div class="rso-beam"></div><div class="rso-case">' + caseOpenHTML(it.cs, 184, 138, 88).replace(/class="cbo\b/, 'class="cbo flat open pop').replace('id="cbo"', '') + '</div>' +
-      '<div class="rso-cube">' + (isSph(s) ? sphHTML(s, fin, 96) : '<div class="skc ' + skinCls(s) + ' theme-' + (s.themeCls || s.id) + ' fin-' + fin + '" style="--s:96px">' +
+      '<div class="rso-cube">' + (isRnd(s) ? sphHTML(s, fin, 96) : '<div class="skc ' + skinCls(s) + ' theme-' + (s.themeCls || s.id) + ' fin-' + fin + '" style="--s:96px">' +
       ['f', 'b', 'l', 'r', 't', 'd'].map(function(f){ return '<div class="box skf skf-' + f + '" style="--h:' + s.hue + '"></div>'; }).join('') + rndX(s) + '</div>') + '</div><i class="fl"></i>';
     cs.appendChild(ov);
     var cube = ov.querySelector('.rso-cube'), beam = ov.querySelector('.rso-beam'), fl = ov.querySelector('.fl');
@@ -6898,14 +6903,16 @@ var T3 = (function(){
 
   /* ---------- the won box is a 3D box; cases fly to Cases, boxes fly to the Warehouse ---------- */
   function cube3dHTML(s, fin, size, cls){
-    if (isSph(s)) return sphHTML(s, fin, size, cls);
+    if (isRnd(s)) return sphHTML(s, fin, size, cls);
     return '<div class="skc' + (cls ? ' ' + cls : '') + (s ? ' ' + skinCls(s) + ' theme-' + (s.themeCls || s.id) + ' fin-' + fin : '') + '" style="--s:' + size + 'px">' +
       ['f', 'b', 'l', 'r', 't', 'd'].map(function(f){ return '<div class="box skf skf-' + f + '" style="--h:' + (s ? s.hue : 0) + '"></div>'; }).join('') + rndX(s) + '</div>';
   }
   // round items (bubble, moon, beach ball) are a real shaded ball everywhere: a rolling surface under light and shadow, never a flat disc
   function isSph(s){ return !!(s && SHP[s.base || s.id] === 'sph'); }
+  // every round item (balls and the coin) is drawn as its real 3D model, never as a cube with round faces
+  function isRnd(s){ return !!(s && SHP[s.base || s.id]); }
   function sphHTML(s, fin, size, cls){
-    return '<div class="skc sphw' + (cls ? ' ' + cls : '') + ' ' + skinCls(s) + ' fin-' + (fin || 'std') + '" style="--s:' + size + 'px">' + collModel(s.id, fin || 'std', size) + '</div>';
+    return '<div class="skc ' + (isSph(s) ? 'sphw' : 'coinw') + (cls ? ' ' + cls : '') + ' ' + skinCls(s) + ' fin-' + (fin || 'std') + '" style="--s:' + size + 'px">' + collModel(s.id, fin || 'std', size) + '</div>';
   }
   // round items get real depth without filters: a coin gets a stack of thin discs as its edge, a sphere gets painted light and shadow
   function rndX(s){
@@ -6976,7 +6983,7 @@ var T3 = (function(){
     var b = t.querySelector(':scope > .box'); if (!b) return;
     var s = skinById(it.skin), w = document.createElement('div'); w.className = 'dx';
     w.innerHTML = '<i class="dx-glow"></i><i class="dx-rays"></i><i class="dx-gal"></i><svg class="dx-shape" viewBox="-50 -50 100 100"></svg>' +
-      dxCaseHTML(it) + '<div class="dx-st"><div class="dx-rot">' + (isSph(s) ? sphHTML(s, dxFin(t), 60) : cube3dHTML(null, null, 54).replace(/--h:0/g, '--h:' + s.hue)) + '</div></div>';
+      dxCaseHTML(it) + '<div class="dx-st"><div class="dx-rot">' + (isRnd(s) ? sphHTML(s, dxFin(t), 60) : cube3dHTML(null, null, 54).replace(/--h:0/g, '--h:' + s.hue)) + '</div></div>';
     dx.sph = isSph(s);
     t.replaceChild(w, b); t.classList.add('dxon');
     var crb = $('caseResult'); crb.classList.remove('dxset'); clearTimeout(dx.setT); dx.setT = setTimeout(function(){ crb.classList.add('dxset'); }, 900);   // after it lands, a rarity step-up never re-pops the whole drop

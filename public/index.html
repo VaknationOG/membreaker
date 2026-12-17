@@ -948,6 +948,7 @@
   #marker::before{top:0;border-top-color:var(--accent);border-bottom:0}
   #marker::after{bottom:0;border-bottom-color:var(--accent);border-top:0}
   #track{position:absolute;left:0;top:9px;display:flex;will-change:transform}
+  #reel.spin .rtile,#reel.spin .rtile *,#reel.spin .rtile *::before,#reel.spin .rtile *::after,#reel.spin .rtile::before,#reel.spin .rtile::after{animation:none!important;transition:none!important;will-change:auto!important}   /* rolling: the boxes on the strip hold still so iPhone keeps up */
   .rtile{flex:none;width:96px;height:112px;margin-right:6px;border-radius:8px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
     background:radial-gradient(circle at 50% 110%,color-mix(in srgb,var(--rc) 55%,transparent) 0,var(--panel) 72%);border-bottom:4px solid var(--rc)}
   .rtile .box{position:relative;width:48px;height:48px;font-size:24px}
@@ -5860,6 +5861,7 @@ var T3 = (function(){
   function fillIdleReel(){
     var h = '';
     for (var i = 0; i < 12; i++) h += tileHTML(pickItem(selCase));
+    try { track.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
     track.style.transition = 'none';
     track.innerHTML = h;
     track.style.transform = 'translateX(' + (-(PITCH * 1.5)) + 'px)';
@@ -5900,6 +5902,7 @@ var T3 = (function(){
 
     var h = '', shown = {skin: item.skin, tier: item.tier, rar: item.roll2 ? 0 : item.rar};
     for (var i = 0; i < NTILES; i++) h += tileHTML(i === WIN ? shown : pickItem(selCase));
+    try { track.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
     track.style.transition = 'none';
     track.innerHTML = h;
     track.style.transform = 'translateX(0)';
@@ -5915,8 +5918,13 @@ var T3 = (function(){
       return;
     }
     $('reel').classList.add('spin');
-    track.style.transition = 'transform ' + dur + 'ms cubic-bezier(.1,.6,.1,1)';
+    // roll with the Web Animations API (it does not depend on the page having drawn the strip first, which iPhone often hasn't yet),
+    // and fall back to moving it frame by frame if the strip still hasn't moved shortly after
+    var rollAn = null, rollJs = false, x0 = track.getBoundingClientRect().left;
+    try { rollAn = track.animate([{transform: 'translateX(0)'}, {transform: 'translateX(' + (-target) + 'px)'}], {duration: dur, easing: 'cubic-bezier(.1,.6,.1,1)', fill: 'forwards'}); } catch(e){ rollAn = null; }
     track.style.transform = 'translateX(' + (-target) + 'px)';
+    if (!rollAn){ track.style.transform = 'translateX(0)'; rollJs = true; }
+    setTimeout(function(){ if (spinning && !rollJs && Math.abs(track.getBoundingClientRect().left - x0) < 2){ try { rollAn && rollAn.cancel(); } catch(e){} rollJs = true; } }, 260);
 
     // tick sound each time a tile passes the marker
     var lastIdx = -1, t0 = performance.now();
@@ -5928,6 +5936,7 @@ var T3 = (function(){
     (function tick(){
       if (!spinning) return;
       var f = Math.min(1, (performance.now() - t0) / dur), tx = -target * bzX(f);
+      if (rollJs) track.style.transform = 'translateX(' + tx.toFixed(1) + 'px)';
       var idx = Math.floor((-tx + reelW / 2) / PITCH);
       if (idx !== lastIdx){ lastIdx = idx; if (!sfx('tick', .5, 1 + (idx % 3) * .06)) tone('triangle', 620 + (idx % 3) * 40, 0.04, 0.16); }
       requestAnimationFrame(tick);
@@ -6093,6 +6102,8 @@ var T3 = (function(){
     if (!spinning) return;
     clearTimeout(caseTimer);
     $('reel').classList.remove('spin');
+    try { track.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
+    track.style.transform = 'translateX(' + (-caseTarget) + 'px)';
     spinning = false;
     $('caseBack').disabled = false;
     var L = lastItem, it = L.item, s = skinById(it.skin), sfx = it.sfx != null ? it.sfx : it.fx;

@@ -464,6 +464,10 @@
   .fin-magm .box::after{will-change:transform;background-image:radial-gradient(circle at 50% 50%,transparent 50%,rgba(40,8,0,.55) 100%),var(--lava,linear-gradient(#ff5a10,#b02000));background-size:100% 100%,1600% 100%;background-position:0 0,0 0;background-repeat:no-repeat;transform:scale(var(--fx,1)) rotate(var(--fr,0deg));animation:lavaplay 1.7s steps(16) infinite;animation-delay:var(--bd,0s);box-shadow:inset 0 0 14px rgba(255,170,40,.85),inset 0 0 0 2px rgba(40,10,0,.9)}
   @keyframes lavaplay{from{background-position:0 0,0 0}to{background-position:0 0,106.667% 0}}
   body.q-low .fin-magm .box::after{animation:none}
+  /* Low graphics: no see-through blur, no shadow filters on the case strip, each strip tile drawn on its own */
+  body.q-low *,body.q-low *::before,body.q-low *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  body.q-low #reel .rtile,body.q-low #reel .rtile *,body.q-low #reel .rtile *::before,body.q-low #reel .rtile *::after{filter:none!important;animation:none!important}
+  body.q-low #reel .rtile{contain:layout paint style}
   .fin-magm .box::before{filter:brightness(.32) saturate(.5)}
   .ember{position:absolute;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle,#fff6b0,#ff7a1a 60%,transparent 75%);pointer-events:none;z-index:3}
   .msplat{position:absolute;pointer-events:none;z-index:1}
@@ -873,6 +877,7 @@
   .sk-top span{text-align:right;line-height:1.35;font-family:var(--head);text-transform:uppercase;letter-spacing:1.5px;font-size:11px;color:var(--muted)}
   .backbtn{background:var(--panel);color:var(--text);border:2px solid var(--line);border-radius:10px;padding:7px 12px;font-family:var(--head);text-transform:uppercase;letter-spacing:1.5px;font-size:13px;font-weight:700;cursor:pointer}
   .backbtn:disabled{opacity:.35}
+  .rkref{padding:6px 8px;line-height:0;flex:none}.rkref svg{width:19px;height:19px;display:block}.rkref.spin svg{animation:rkspin .8s linear infinite!important}@keyframes rkspin{to{transform:rotate(360deg)}}
   #cards{flex:1;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 12px 16px;align-content:start}
   .card{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px;text-align:left;position:relative}
   .card.on{border-color:var(--accent)}
@@ -1002,6 +1007,7 @@
   body.cb .fdot{display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:12px;font-weight:700;color:#000}
   body.cb .fdot::after{content:attr(data-sym)}
   #setBody{flex:1;overflow-y:auto;padding:6px 12px 16px;display:flex;flex-direction:column;gap:8px}
+  #setBody{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
   .setrow{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:12px;text-align:left}
   .setrow .tx{flex:1;line-height:1.3}
   .setrow b{display:block;font-family:var(--head);letter-spacing:1px;text-transform:uppercase;font-size:14px}
@@ -3534,6 +3540,10 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   .vswrap > #homeHist span{font-size:19px;line-height:1}
   .vswrap > #homeHist small{font:700 10px/1 var(--head);letter-spacing:.5px;text-transform:uppercase;opacity:.85}
   .vswrap > #homeHist:active{transform:none;background:rgba(0,0,0,.3)}
+  /* the multiplier: a plain number left of the score, out of the layout so the top bar never changes size, and never takes a tap */
+  header .r>div:first-child{position:relative}
+  #hmx{position:absolute;right:100%;bottom:0;margin-right:6px;font:700 16px var(--head);line-height:1;color:var(--text);white-space:nowrap;pointer-events:none;visibility:hidden}
+  #hmx.on{visibility:visible}
 </style>
 </head>
 <body class="theme-wood">
@@ -3541,15 +3551,13 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   <header>
     <div>Level<b id="lvl">1</b></div>
     <div id="lives"></div>
-    <div class="r"><div>Score<b id="score">0</b></div><button class="hbtn" id="pz" aria-label="Pause" style="display:none">❚❚</button><button class="hbtn" id="snd" aria-label="Toggle sound">♪</button><button class="hbtn" id="end" aria-label="End run">✕</button></div>
+    <div class="r"><div>Score<span id="hmx"></span><b id="score">0</b></div><button class="hbtn" id="pz" aria-label="Pause" style="display:none">❚❚</button><button class="hbtn" id="snd" aria-label="Toggle sound">♪</button><button class="hbtn" id="end" aria-label="End run">✕</button></div>
   </header>
   <div id="bar"><div id="barfill"></div></div>
   <div id="board">
     <div id="finbg"></div>
-    <div id="heat"><span class="fl">🔥</span><div class="hb"><i></i></div><b class="hx">×1</b></div>
     <div id="field"></div>
     <div id="oppfield"></div>
-    <div id="fireglow"></div>
     <div id="toast"></div>
     <div id="vsbar"></div>
     <div id="vsroom"></div><div id="modal"><div class="mcard"><h2 id="mTitle"></h2><p id="mText"></p><div class="dots" id="mDots"></div><div class="mrow"><button class="smallbtn" id="mNo" style="display:none">Skip</button><button class="smallbtn" id="mYes">OK</button></div></div></div>
@@ -3583,7 +3591,7 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
     </div>
 
     <div id="rankScreen">
-      <div class="sk-top"><button class="backbtn" id="rankBack">‹ Back</button><h2>Ranks</h2><span id="rankTotal"></span></div>
+      <div class="sk-top"><button class="backbtn" id="rankBack">‹ Back</button><h2>Ranks</h2><span id="rankTotal"></span><button class="backbtn rkref" id="rankRef" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button></div>
       <div id="rankChips"></div>
       <div id="rankSpan" class="seg"><button data-s="day" class="on">Today</button><button data-s="all">All time</button></div>
       <div id="rankDay" style="display:none"></div>
@@ -3821,7 +3829,7 @@ var T3 = (function(){
     try { return !!document.createElement('canvas').getContext('2d'); } catch (e){ return false; }
   }
   function yard(cv, gc, Wv, Hv, hz, dk, zf, K, sync, ready){
-    var g = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), CW = Math.round(Wv * dpr), CH = Math.round(Hv * dpr);
+    var g = cv.getContext('2d'), dpr = document.body.classList.contains('q-low') ? 1 : Math.min(2, window.devicePixelRatio || 1), CW = Math.round(Wv * dpr), CH = Math.round(Hv * dpr);
     cv.width = CW; cv.height = CH; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     var seed = 7; function R(){ seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
     function kz(Z){ return CAM / (CAM - Z); }
@@ -4321,6 +4329,7 @@ var T3 = (function(){
       }
     }
     function puff(mk, cls, n, spread, up, dur, size){
+      if (document.body.classList.contains('q-low')) return;
       if (!cur) return;
       var q = proj(cur, MK[mk.replace('.mk-', '')]), x = q[0], y = q[1];
       for (var i = 0; i < n; i++){
@@ -4331,7 +4340,7 @@ var T3 = (function(){
       }
     }
     function shake(px, ms, n){
-      if (!shk.animate) return;
+      if (!shk.animate || document.body.classList.contains('q-low')) return;
       var f = []; for (var i = 0; i <= n; i++){ var d = px * (1 - i / n); f.push({transform: 'translate(' + ((Math.random() - .5) * 2 * d).toFixed(1) + 'px,' + ((Math.random() - .5) * 2 * d).toFixed(1) + 'px)'}); }
       f[n] = {transform: 'none'}; shk.animate(f, {duration: ms});
     }
@@ -4581,13 +4590,72 @@ var T3 = (function(){
   if (['numbers','reverse','letters','colors'].indexOf(twist) < 0) twist = 'numbers';
 
   // Accessibility & comfort settings
-  var DEFAULT_SET = {quality:'normal', bossTier:'normal', ambient:true, music:true, oppSnd:true, sound:true, haptics:true, reduce:false, cb:false, large:false, contrast:false, slow:false, fast:false, lang:'en', rmv:0};
+  var DEFAULT_SET = {bossTier:'normal', ambient:true, music:true, oppSnd:true, sound:true, haptics:true, reduce:false, cb:false, large:false, contrast:false, slow:false, fast:false, lang:'en', rmv:0, qv:0, quality:'auto'};
   var settings = {}, savedSet = null;
   try { savedSet = JSON.parse(localStorage.getItem('unbox_settings') || 'null'); } catch(e){}
   Object.keys(DEFAULT_SET).forEach(function(k){ settings[k] = (savedSet && k in savedSet) ? savedSet[k] : DEFAULT_SET[k]; });
   // animations stay on unless the player turns Reduce motion on in the game's own settings. Older copies switched it on by
   // themselves when the phone had Reduce Motion on (common on iPhone), which hid every shake and animation: switch that off once
   if (!settings.rmv){ settings.reduce = false; settings.rmv = 1; try { localStorage.setItem('unbox_settings', JSON.stringify(settings)); } catch(e){} }
+  if (!settings.qv){ if (!settings.quality || settings.quality === 'normal') settings.quality = 'auto'; settings.qv = 1; try { localStorage.setItem('unbox_settings', JSON.stringify(settings)); } catch(e){} }
+  // Graphics: Auto starts on Normal and drops to Low by itself on a phone that can't keep up (remembered on that phone)
+  var autoLow = false;
+  try { autoLow = localStorage.getItem('mb_autolow') === '1'; } catch(e){}
+  try { if (!autoLow && ((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2))) autoLow = true; } catch(e){}
+  function qEff(){ var q = settings.quality || 'auto'; return q === 'auto' ? (autoLow ? 'low' : 'normal') : q; }
+  function gLow(){ return qEff() === 'low'; }
+  function qLowCss(){
+    // each looping animation, and each shadow-only filter, gets a twin rule right after it that only counts on Low.
+    // The twin has the same weight and sits in the same place, so any later rule (a box breaking, a shake) still wins over it
+    if (window.__qlow) return; window.__qlow = 1;
+    function split(sel){ var out = [], d = 0, cur = ''; for (var i = 0; i < sel.length; i++){ var ch = sel[i]; if (ch === '(') d++; else if (ch === ')') d--; if (ch === ',' && !d){ out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }
+    function pre(sel){
+      return split(sel).map(function(x){ x = x.trim(); if (!x || /^(html|:root)/.test(x)) return ''; return /^body\b/.test(x) ? x.replace(/^body/, 'body:where(.q-low)') : ':where(body.q-low) ' + x; }).filter(Boolean).join(',');
+    }
+    var SH = /^\s*(drop-shadow\([^()]*(\([^()]*\)[^()]*)*\)\s*)+$/;
+    function walk(box){
+      var rules = box.cssRules;
+      for (var i = rules.length - 1; i >= 0; i--){
+        var r = rules[i];
+        if (r.cssRules && !r.selectorText){ try { walk(r); } catch(e){} continue; }
+        if (!r.selectorText || !r.style) continue;
+        var an = r.style.animation || r.style.animationIterationCount || '', fl = r.style.filter || '', add = '';
+        if (/infinite/.test(an) && r.style.getPropertyPriority('animation') !== 'important') add += 'animation-play-state:paused;';
+        if (fl && SH.test(fl) && r.style.getPropertyPriority('filter') !== 'important') add += 'filter:none;';
+        if (!add) continue;
+        var sel = pre(r.selectorText); if (!sel) continue;
+        try { box.insertRule(sel + '{' + add + '}', i + 1); } catch(e){}
+      }
+    }
+    Array.prototype.forEach.call(document.styleSheets, function(sh){ try { walk(sh); } catch(e){} });
+  }
+  setTimeout(function(){ try { qLowCss(); } catch(e){} }, 0);
+  // Auto: watch how fast frames come for the first seconds of play. If most stay slower than about 25 a second, switch to Low
+  (function(){
+    if (autoLow || !window.requestAnimationFrame) return;
+    var win = [], slow = 0, wins = 0, last = 0, t0 = 0;
+    function f(ts){
+      if ((settings.quality || 'auto') !== 'auto' || autoLow) return;
+      if (document.hidden){ last = 0; requestAnimationFrame(f); return; }
+      if (last) win.push(ts - last);
+      last = ts; if (!t0) t0 = ts;
+      if (ts - t0 >= 2000){
+        win.sort(function(a, b){ return a - b; });
+        var med = win.length ? win[win.length >> 1] : 0;
+        wins++; if (wins > 1 && med > 40) slow++;
+        win = []; t0 = ts;
+        if (slow >= 2){
+          autoLow = true; try { localStorage.setItem('mb_autolow', '1'); } catch(e){}
+          try { syncBody(); } catch(e){}
+          try { toast('Graphics set to Low so the game runs smoother. You can change it in Settings.'); } catch(e){}
+          return;
+        }
+        if (wins >= 8) return;
+      }
+      requestAnimationFrame(f);
+    }
+    setTimeout(function(){ requestAnimationFrame(f); }, 1500);
+  })();
   var soundOn = settings.sound;
   // finishes were renamed: Tinted -> Striped, Obsidian -> Magma
   var MIG = {tint:'strp', obsi:'magm'};
@@ -4672,7 +4740,7 @@ var T3 = (function(){
         var comp = ac.createDynamicsCompressor();
         comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 10; comp.attack.value = 0.003; comp.release.value = 0.2;
         post.connect(lp); lp.connect(comp);
-        if (settings.quality !== 'low'){                    // a short, soft room: makes every sound a little richer
+        if (!gLow()){                    // a short, soft room: makes every sound a little richer
           try {
             var vb = ac.createConvolver(), n = Math.floor(ac.sampleRate * .8), ib = ac.createBuffer(2, n, ac.sampleRate);
             for (var ch = 0; ch < 2; ch++){ var dd = ib.getChannelData(ch); for (var q = 0; q < n; q++) dd[q] = (Math.random() * 2 - 1) * Math.pow(1 - q / n, 2.6); }
@@ -5629,7 +5697,7 @@ var T3 = (function(){
   if (window.__mbSkin){ skin = skinById(window.__mbSkin); finId = 'std'; }
 
   function syncBody(){
-    document.body.className = 'theme-' + (skin.themeCls || skin.id) + (settings.reduce ? ' rm' : '') + (settings.cb ? ' cb' : '') + (settings.large ? ' big' : '') + (settings.contrast ? ' hc' : '') + ' q-' + (settings.quality || 'normal') + (consoleOn() ? ' console-on' : '');
+    document.body.className = 'theme-' + (skin.themeCls || skin.id) + (settings.reduce ? ' rm' : '') + (settings.cb ? ' cb' : '') + (settings.large ? ' big' : '') + (settings.contrast ? ' hc' : '') + ' q-' + qEff() + (consoleOn() ? ' console-on' : '');
   }
   /* ---------- Equip / look ---------- */
   var MATS = {wood:'hard',brick:'hard',plain:'hard',stone:'hard',chest:'hard',bamboo:'hard',clock:'hard',lava:'hard',card:'hard',drum:'hard',piano:'hard',guitar:'hard',xylo:'hard',bell:'hard',
@@ -5985,7 +6053,8 @@ var T3 = (function(){
     renderCaseScreen();
 
     var h = '', shown = {skin: item.skin, tier: item.tier, rar: item.roll2 ? 0 : item.rar};
-    for (var i = 0; i < NTILES; i++) h += tileHTML(i === WIN ? shown : pickItem(selCase));
+    var lowR = gLow(), nT = lowR ? 30 : NTILES, wT = lowR ? 22 : WIN;
+    for (var i = 0; i < nT; i++) h += tileHTML(i === wT ? shown : pickItem(selCase));
     try { track.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}
     track.style.transition = 'none';
     track.innerHTML = h;
@@ -5993,7 +6062,7 @@ var T3 = (function(){
     void track.offsetWidth;
 
     var reelW = reel.clientWidth;
-    var target = WIN * PITCH + 48 - reelW / 2 + rnd(-34, 34);
+    var target = wT * PITCH + 48 - reelW / 2 + rnd(-34, 34);
     var dur = 6200;
     caseTarget = target;
     if (settings.fast && item.sfx < 4){
@@ -8219,14 +8288,14 @@ var T3 = (function(){
     if (!j.top.length){ body.innerHTML = '<div class="rkempty">No scores yet. Be the first!</div>'; return; }
     body.innerHTML = j.top.map(rkRow).join('');
   }
-  function rkLoad(){
+  function rkLoad(quiet){
     var my = ++rkSeq, body = $('rankBody');
-    if (!tgInit() && window.__mbLbMock){ rkRender(window.__mbLbMock(rkMode)); return; }
-    if (!tgInit()){ $('rankMe').textContent = rkMine(rkMode) > 0 ? (rkMode === 'daily' || rkSpan === 'day' ? 'Your best today: ' : 'Your best: ') + rkMine(rkMode).toLocaleString() : ''; $('rankTotal').textContent = ''; body.innerHTML = '<div class="rkempty">Ranks work inside Telegram.<br>Open the game from the bot to compete.</div>'; return; }
-    body.innerHTML = '<div class="rkempty">Loading…</div>';
+    if (!tgInit() && window.__mbLbMock){ rkRender(window.__mbLbMock(rkMode)); return Promise.resolve(); }
+    if (!tgInit()){ $('rankMe').textContent = rkMine(rkMode) > 0 ? (rkMode === 'daily' || rkSpan === 'day' ? 'Your best today: ' : 'Your best: ') + rkMine(rkMode).toLocaleString() : ''; $('rankTotal').textContent = ''; body.innerHTML = '<div class="rkempty">Ranks work inside Telegram.<br>Open the game from the bot to compete.</div>'; return Promise.resolve(); }
+    if (!quiet || !body.querySelector('.rkrow')) body.innerHTML = '<div class="rkempty">Loading…</div>';
     var mine = rkMine(rkMode), key = rkKey(rkMode);
     var p = mine > 0 ? lbCall({action: 'submit', mode: key, score: mine}) : lbCall({action: 'top', mode: key});
-    p.then(function(j){ return mine > 0 ? lbCall({action: 'top', mode: key}) : j; })
+    return p.then(function(j){ return mine > 0 ? lbCall({action: 'top', mode: key}) : j; })
      .then(function(j){ if (my === rkSeq) rkRender(j); })
      .catch(function(){ if (my === rkSeq) body.innerHTML = '<div class="rkempty">Can’t reach the server.<br>Try again in a moment.</div>'; });
   }
@@ -8246,6 +8315,14 @@ var T3 = (function(){
     rankView(); $('rankScreen').classList.add('open');
   });
   $('rankBack').addEventListener('click', function(){ $('rankScreen').classList.remove('open'); });
+  // refresh: fetch the board again for new names, pictures, flags and scores
+  $('rankRef').addEventListener('click', function(){
+    var b = $('rankRef'); if (b.classList.contains('spin')) return;
+    b.classList.add('spin'); var t0 = Date.now();
+    function done(){ setTimeout(function(){ b.classList.remove('spin'); }, Math.max(0, 600 - (Date.now() - t0))); }
+    try { rkLoad(true).then(done, done); } catch(e){ done(); }
+    try { buzz(8, 'light'); } catch(e){}
+  });
 
   /* ---------- Stars shop (Telegram only) ---------- */
   var SHOP_ITEMS = [['c10', '10 Common cases', 13], ['c50', '50 Common cases', 63], ['c100', '100 Common cases', 125]];
@@ -8471,15 +8548,13 @@ var T3 = (function(){
 
 
 
-  var heatShown = -1, heat = 0, heatAt = 0, heatTier = 1, heatEl = $('heat'), heatFill = heatEl.querySelector('.hb i'), heatX = heatEl.querySelector('.hx');
+  var heatShown = -1, heat = 0, heatAt = 0, heatTier = 1, hmxEl = $('hmx');
   function heatMult(){ return heat >= 90 ? 5 : heat >= 70 ? 4 : heat >= 45 ? 3 : heat >= 20 ? 2 : 1; }
   function heatDraw(){
     var t = heatMult();
-    if (heat !== heatShown){ heatShown = heat; heatFill.style.transform = 'translateY(' + (100 - heat).toFixed(1) + '%)'; heatEl.style.setProperty('--hf', (heat / 100).toFixed(2)); }
     if (t !== heatTier){
       if (t > heatTier){ try { sfxBell(440 * Math.pow(1.122, t * 2), 0, .13); } catch(e){} }
-      heatTier = t; heatEl.className = 't' + t; heatX.textContent = '×' + t;
-      boardEl.classList.remove('heat4', 'heat5'); if (t >= 4) boardEl.classList.add('heat' + t);
+      heatTier = t; hmxEl.className = t > 1 ? 'on' : ''; hmxEl.textContent = t > 1 ? '×' + t : '';
     }
   }
   setInterval(function(){
@@ -8489,7 +8564,6 @@ var T3 = (function(){
     if (!act) heatAt = Math.max(heatAt, Date.now() - Math.min(hold, 300));
     else if (heat > 0 && Date.now() - heatAt > hold){ heat = Math.max(0, heat - (inB ? 1.1 : 2.2)); heatDraw(); }
     p8Body();
-    if (heatTier >= 4 && !settings.reduce && settings.quality !== 'low' && SPK < 12 && (state === 'play' || state === 'show') && (++emberTick % (heatTier >= 5 ? 3 : 5) === 0)) heatEmber();
   }, 100);
   function heatEmber(){
     try {
@@ -9611,7 +9685,9 @@ var T3 = (function(){
   function ccOk(cc){ return COUNTRIES.some(function(c){ return c[0] && c[0] === cc; }) ? cc : ''; }
   function escH(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function profile(){ var p = null; try { p = JSON.parse(localStorage.getItem(PROF_KEY) || 'null'); } catch(e){} return (p && typeof p === 'object') ? p : {}; }
-  function setProfile(p){ try { localStorage.setItem(PROF_KEY, JSON.stringify(p)); } catch(e){} profApply(); }
+  var pfSyncT = 0;
+  function setProfile(p){ try { localStorage.setItem(PROF_KEY, JSON.stringify(p)); } catch(e){} profApply();
+    clearTimeout(pfSyncT); pfSyncT = setTimeout(function(){ try { if (tgInit()) lbCall({action: 'top', mode: 'normal'}).catch(function(){}); } catch(e){} }, 1500); }
   function tgUserP(){ try { return (window.Telegram && Telegram.WebApp && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user) || null; } catch(e){ return null; } }
   function tgPhoto(){ var u = tgUserP(); return u && /^https:\/\/[^"'\s()\\]+$/.test(u.photo_url || '') ? u.photo_url : ''; }
   function avIdx(v){ var i = parseInt(v, 10); return (String(v) === String(i) && i >= 0 && i < AVATARS.length) ? i : -1; }
@@ -10852,7 +10928,7 @@ var T3 = (function(){
     'Ambient sound':'Фоновий звук','A very quiet loop that matches your finish (Magma, Gilded, Cosmic, Holo)':'Тихий фон під ваше покриття (Магма, Позолочений, Космічний, Голо)','Vibration':'Вібрація','A buzz on smashes, mistakes and wins':'Вібрація при ударах, помилках і перемогах',
     'Reduce motion':'Менше руху','No screen shake, flying pieces, sparks or floating animations':'Без тряски екрана, уламків, іскор і плаваючих анімацій','Colorblind-friendly':'Для дальтоніків','Safer rarity colors plus a letter on every rarity (C R E M L)':'Зручніші кольори рідкості та літера на кожній рідкості (C R E M L)',
     'Large labels':'Великі написи','Bigger numbers and letters on the boxes':'Більші числа й літери на коробках','High-contrast labels':'Контрастні написи','Thick outline so labels read on any skin':'Товстий контур, щоб написи читалися на будь-якому скіні',
-    'Fast case opening':'Швидке відкриття кейсів','Skip the spinning reel and reveal the drop right away':'Без прокрутки стрічки, нагорода одразу','Effects quality':'Якість ефектів','Low turns off lava animation extras for older phones':'Низька вимикає зайві ефекти лави для старих телефонів',
+    'Fast case opening':'Швидке відкриття кейсів','Skip the spinning reel and reveal the drop right away':'Без прокрутки стрічки, нагорода одразу','Effects quality':'Якість ефектів','Low turns off lava animation extras for older phones':'Низька вимикає зайві ефекти лави для старих телефонів','Graphics':'Графіка','Auto chose Low':'Авто вибрало Низьку','Auto chose Normal':'Авто вибрало Звичайну','Low runs smoother':'Низька працює плавніше','Low turns off moving backgrounds, glows and smoke so slower phones run smoothly':'Низька вимикає рухомі фони, сяйво і дим, щоб гра йшла плавно на слабших телефонах','Auto picked Low for this phone':'Авто вибрало Низьку для цього телефона','Auto picked Normal for this phone':'Авто вибрало Звичайну для цього телефона','Auto':'Авто','Low':'Низька','Normal':'Звичайна','High':'Висока','Graphics set to Low so the game runs smoother. You can change it in Settings.':'Графіку змінено на Низьку, щоб гра йшла плавніше. Це можна змінити в Налаштуваннях.',
     'Boss difficulty':'Складність босів','Hard and Nightmare add new tricks. Boss skins need wins':'Складна і Жах додають нові хитрощі. Скіни босів — за перемоги','Language':'Мова','English':'English','Українська':'Українська','Game text language':'Мова тексту в грі',
     '+10 of every case':'+10 кожного кейса','Gift codes work inside Telegram':'Подарункові коди працюють у Telegram','You already used this code':'Ви вже використали цей код','Too many tries. Try again in a few minutes':'Забагато спроб. Спробуйте за кілька хвилин','Could not check the code. Try again':'Не вдалося перевірити код. Спробуйте ще раз','Unknown code':'Невідомий код','Test drop rates':'Перевірити шанси','Drop rate test':'Перевірка шансів','Enter a code':'Введіть код','Unknown code':'Невідомий код',
     'Match history':'Історія матчів','Friendly':'Дружній','Friendly match':'Дружній матч','Ranked match':'Рейтинговий матч','Same phone':'Один телефон','Opponent':'Суперник','Your opponent':'Ваш суперник','Opponent playing':'Суперник грає','Opponent cleared it ✓':'Суперник пройшов ✓','Opponent missed ✗':'Суперник помилився ✗',
@@ -11116,8 +11192,8 @@ var T3 = (function(){
     body.appendChild(lr);
     var qr = document.createElement('div');
     qr.className = 'setrow';
-    qr.innerHTML = '<div class="tx"><b>Effects quality</b><span class="d">Low turns off lava animation extras for older phones</span></div><div class="seg">' +
-      ['low', 'normal', 'high'].map(function(q){ return '<button data-q="' + q + '" class="' + ((settings.quality || 'normal') === q ? 'on' : '') + '">' + q + '</button>'; }).join('') + '</div>';
+    qr.innerHTML = '<div class="tx"><b>Graphics</b><span class="d">' + ((settings.quality || 'auto') === 'auto' ? (autoLow ? 'Auto chose Low' : 'Auto chose Normal') : 'Low runs smoother') + '</span></div><div class="seg">' +
+      [['auto', 'Auto'], ['low', 'Low'], ['normal', 'Normal'], ['high', 'High']].map(function(q){ return '<button data-q="' + q[0] + '" class="' + ((settings.quality || 'auto') === q[0] ? 'on' : '') + '">' + q[1] + '</button>'; }).join('') + '</div>';
     Array.prototype.forEach.call(qr.querySelectorAll('.seg button'), function(b){ b.addEventListener('click', function(){ setSetting('quality', b.dataset.q); }); });
     body.appendChild(qr);
     var br = document.createElement('div');
@@ -11307,8 +11383,6 @@ var T3 = (function(){
       var a = [rnd(-px, px), rnd(-px, px)], b = [rnd(-px, px), rnd(-px, px)], o = {duration: ms || 200, easing:'ease-out'};
       function kf(s){ return [{transform:'translate(0,0)'}, {transform:'translate(' + s * a[0] + 'px,' + s * a[1] + 'px)'}, {transform:'translate(' + s * b[0] + 'px,' + s * b[1] + 'px)'}, {transform:'translate(0,0)'}]; }
       board.animate(kf(1), o);
-      // the streak bar lives inside the board: move it the opposite way so it stays put in one spot on the right
-      var he = document.getElementById('heat'); if (he && he.animate) he.animate(kf(-1), o);
     } catch(e){}
   }
   function popText(x, y, text){
@@ -11380,7 +11454,7 @@ var T3 = (function(){
 
   // Rarer finishes get their own break effect (cosmetic) + extra sound
   var SPK = 0;
-  function fxLite(){ return settings.quality === 'low' || heatTier >= 3 || SPK > 40; }   // under a streak / many particles alive: smaller bursts keep frames steady
+  function fxLite(){ return gLow() || heatTier >= 3 || SPK > 40; }   // under a streak / many particles alive: smaller bursts keep frames steady
   function fxPiece(x, y, o){
     if (SPK > 55 && Math.random() < .6) return;                    // particle budget: never let a big combo flood the compositor
     var p = document.createElement('div');
@@ -11645,7 +11719,7 @@ var T3 = (function(){
     a.onfinish = function(){ e.remove(); };
   }
   setInterval(function(){
-    if (document.hidden || settings.reduce || settings.quality === 'low' || !field.classList.contains('fin-magm') || overlay.classList.contains('off') === false) return;
+    if (document.hidden || settings.reduce || gLow() || !field.classList.contains('fin-magm') || overlay.classList.contains('off') === false) return;
     var bs = field.querySelectorAll('.box:not(.shard):not(.done):not(.golden)');
     if (bs.length && field.querySelectorAll('.ember').length < 6) lavaEmber(bs[Math.floor(Math.random() * bs.length)]);
   }, 450);
@@ -12040,7 +12114,7 @@ var T3 = (function(){
       }
     }
     board.addEventListener('pointermove', function(e){
-      if (settings.reduce || settings.quality === 'low') return;
+      if (settings.reduce || gLow()) return;
       if (!fr) fr = field.getBoundingClientRect();
       aim(-((e.clientX - fr.left) / fr.width - .5) * 18, -((e.clientY - fr.top) / fr.height - .5) * 18);
       if (settings.quality !== 'high') return;
@@ -12339,7 +12413,7 @@ var T3 = (function(){
     }
   }
   function skinFx(x, y, sz){
-    if (settings.reduce || settings.quality === 'low') return;
+    if (settings.reduce || gLow()) return;
     var base = skin.base || skin.id, fam = SKFAM[base];
     if (!fam) return;
     var pc = PARTS[base] || ['hsl(' + (skin.hue || 30) + ',70%,60%)', 'hsl(' + (skin.hue || 30) + ',60%,40%)', '#fff'];
@@ -12424,7 +12498,7 @@ var T3 = (function(){
   // boxes appear with a small puff that matches the equipped finish
   function revealFx(el){
     var fi = finIndex(finId);
-    if (fi < 2 || settings.reduce || settings.quality === 'low' || field.querySelectorAll('.spark').length > 50) return;
+    if (fi < 2 || settings.reduce || gLow() || field.querySelectorAll('.spark').length > 50) return;
     var w = parseFloat(el.style.width), x = parseFloat(el.style.left) + w / 2, y = parseFloat(el.style.top) + w / 2, i, ang, d;
     for (i = 0; i < 3; i++){
       ang = rnd(0, 6.283); d = rnd(w * .5, w * .9);

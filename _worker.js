@@ -106,6 +106,27 @@ function cleanPf(pf, user, pk){
 }
 const PIC_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/]+=*)$/;
 async function picKey(uid){ return (await sha256hex('pic:' + uid)).slice(0, 16); }
+// a new name, picture or flag reaches every current board the player is on, not only the one they open
+const ID_KEYS = ['cc', 'ph', 'av', 'pk', 'pv'];
+async function syncId(kv, user, pf, now){
+  const idf = {n: user.name}; for (const k of ID_KEYS) if (pf && pf[k] !== undefined) idf[k] = pf[k];
+  const sig = JSON.stringify(idf), ik = 'idn-' + user.id;
+  if ((await kv.get(ik)) === sig) return;
+  const keys = MODES.map(m => 'lb-' + m);
+  for (const d of [ymd(now), ymd(now - DAY)]){ keys.push('lb-daily_' + d); for (const m of TRUCK_MODES) keys.push('lb-day_' + m + '_' + d); }
+  for (let k = -1; k <= 8; k++) keys.push('lb-week_' + ymd(now - k * DAY));
+  await Promise.all(keys.map(async key => {
+    const data = await kv.get(key, 'json'), row = data && data[user.id];
+    if (!row) return;
+    const p = {}; for (const k in (row.p || {})) if (ID_KEYS.indexOf(k) < 0) p[k] = row.p[k];
+    for (const k of ID_KEYS) if (idf[k] !== undefined) p[k] = idf[k];
+    const np = !pf ? row.p : Object.keys(p).length ? p : undefined;
+    if (row.n === user.name && JSON.stringify(row.p || null) === JSON.stringify(np || null)) return;
+    row.n = user.name; if (np) row.p = np; else delete row.p;
+    await kv.put(key, JSON.stringify(data));
+  }));
+  await kv.put(ik, sig);
+}
 async function tgApi(token, method, body){
   const r = await fetch('https://api.telegram.org/bot' + token + '/' + method, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   return r.json();
@@ -264,6 +285,7 @@ export async function api(body, env, now = Date.now(), ip = ''){
     return J(Object.assign(view(data, user.id), needPic ? {needPic: true} : {}));
   }
   if (a === 'top'){
+    try { await syncId(kv, user, pf, now); } catch (e) {}
     const data = await getJ(kv, key), old = data[user.id];
     if (old && (old.n !== user.name || (pf && !same2(pf, old.p)))){ old.n = user.name; if (pf) old.p = pf; await kv.put(key, JSON.stringify(data)); }   // a renamed player, or a new picture or flag, shows right away
     return J(Object.assign(view(data, user.id), needPic ? {needPic: true} : {}));

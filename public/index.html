@@ -11447,8 +11447,9 @@ var T3 = (function(){
     if (ac.state !== 'running') return false;
     if (overlay.classList.contains('off')) return false;                          // a run is on
     if (document.querySelector('.t3:not(.t3-dk),.trk3rd') || document.body.classList.contains('trk-on')) return false;   // the truck has its own beat
-    for (var i = 0; i < TAB_SCREENS.length; i++){ var e = $(TAB_SCREENS[i]); if (e && e.classList.contains('open')) return false; }
-    var cr = $('caseResult'); if (cr && cr.classList.contains('show')) return false;
+    // the menu music keeps playing on every menu screen (shop, cases, skins, ranks, settings...), only the truck dock is quiet
+    var cs = $('caseScreen'); if (cs && cs.classList.contains('open') && cs.classList.contains('dockmode')) return false;
+    if (document.querySelector('.t3.t3-dk')) return false;
     return true;
   }
   setInterval(function(){

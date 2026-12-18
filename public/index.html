@@ -1896,6 +1896,8 @@
   .box.hint{z-index:7;animation:nthint .8s ease-in-out infinite}
   @keyframes nthint{50%{filter:brightness(2.4) drop-shadow(0 0 16px #fff)}}
   #field.hs .box,#field.hs .box::after,#field.hs .box::before,#field.hs .box>.au,#field.hs .box>.au2{animation-play-state:paused!important}
+  /* while the boxes drop in, the big background shimmer holds still for a moment: fewer animated layers to restyle every frame */
+  body.dropin #finbg::before,body.dropin #finbg::after{animation-play-state:paused!important}
   /* crowd LOD: with many boxes on screen the per-box extras switch off so the phone keeps its frame rate */
   #field[data-crowd] .box:not(.pop):not(.shard){animation:none!important}
   #field[data-crowd] .box::before,#field[data-crowd] .box>.au{animation:none!important;will-change:auto}
@@ -12575,7 +12577,9 @@ var T3 = (function(){
     var fi = finIndex(finId);
     if (fi < 2 || settings.reduce || gLow() || field.querySelectorAll('.spark').length > 50) return;
     var w = parseFloat(el.style.width), x = parseFloat(el.style.left) + w / 2, y = parseFloat(el.style.top) + w / 2, i, ang, d;
-    for (i = 0; i < 3; i++){
+    /* 3 sparks per box up to 8 boxes, 2 up to 13, 1 beyond: the burst stays around 20-26 sparks, because every spark is an animated element that gets restyled each frame */
+    var nbx = Math.max(count || 0, field.querySelectorAll('.box:not(.shard):not(.golden)').length), pieces = nbx >= 14 ? 1 : nbx >= 9 ? 2 : 3;
+    for (i = 0; i < pieces; i++){
       ang = rnd(0, 6.283); d = rnd(w * .5, w * .9);
       if (fi === 2) fxPiece(x, y, {w: 4, h: 4, bg: 'hsl(' + Math.floor(rnd(0, 360)) + ',100%,70%)', dx: Math.cos(ang) * d, dy: Math.sin(ang) * d - 8, dur: rnd(450, 700)});
       else if (fi === 3) fxPiece(x + rnd(-w * .3, w * .3), y + w * .3, {w: 4, h: 4, bg: 'radial-gradient(circle,#fff6b0,#ff7a1a)', glow: '#ff6a1a', dx: rnd(-10, 10), dy: -rnd(22, 46), dur: rnd(600, 900)});
@@ -12583,11 +12587,13 @@ var T3 = (function(){
       else fxPiece(x, y, {w: i % 2 ? 3 : 5, h: i % 2 ? 3 : 5, bg: i % 2 ? '#fff' : '#5dfcff', glow: '#5dfcff', dx: Math.cos(ang) * d, dy: Math.sin(ang) * d, dur: rnd(500, 800)});
     }
   }
+  var dropInT = 0;
+  function dropInQuiet(ms){ document.body.classList.add('dropin'); clearTimeout(dropInT); dropInT = setTimeout(function(){ document.body.classList.remove('dropin'); }, ms); }
   function makeBox(spot, label, extraClass){
     var el = document.createElement('div');
     el.className = 'box pop' + (extraClass ? ' ' + extraClass : '');
     el.style.setProperty('--ei', field.querySelectorAll('.box:not(.shard):not(.golden)').length);
-    if (field.hasAttribute('data-ent')){ el.classList.add('ent'); (function entOff(){ setTimeout(function(){ if (!el.isConnected) return; if (el.classList.contains('pop')) entOff(); else el.classList.remove('ent'); }, 400); })(); }  /* keep the start animation's class until the box stops showing, so the plain pop never plays a second time */
+    if (field.hasAttribute('data-ent')){ dropInQuiet(1200); el.classList.add('ent'); (function entOff(){ setTimeout(function(){ if (!el.isConnected) return; if (el.classList.contains('pop')) entOff(); else el.classList.remove('ent'); }, 400); })(); }  /* keep the start animation's class until the box stops showing, so the plain pop never plays a second time */
     el.style.left = spot.x + 'px';
     el.style.top = spot.y + 'px';
     el.style.width = spot.s + 'px';
@@ -12598,7 +12604,8 @@ var T3 = (function(){
     el.style.setProperty('--fx', Math.random() < .5 ? -1 : 1); el.style.setProperty('--fr', Math.floor(Math.random() * 4) * 90 + 'deg');
     if (skin.tilt){ var tl = lrnd(-5, 5); el.style.rotate = tl + 'deg'; el.style.setProperty('--tl', tl + 'deg'); }
     if (typeof label === 'string' && label.charAt(0) === '<') el.innerHTML = label; else el.textContent = label;
-    if (finId === 'holo' || finId === 'magm' || finId === 'gild' || finId === 'cosm'){ el.insertAdjacentHTML('beforeend', '<s class="au"></s><s class="au2"></s>'); }
+    if (finId === 'holo'){ el.insertAdjacentHTML('beforeend', '<s class="au"></s>'); }   /* Holo only uses the corner sparkle */
+    else if (finId === 'magm' || finId === 'gild' || finId === 'cosm'){ el.insertAdjacentHTML('beforeend', '<s class="au"></s><s class="au2"></s>'); }
     el.addEventListener('pointerdown', onTap);
     field.appendChild(el);
     var nb = field.querySelectorAll('.box:not(.shard):not(.golden)').length;
@@ -12617,7 +12624,8 @@ var T3 = (function(){
     el.style.setProperty('--h', Math.floor(rnd(0, 360)));
     if (label != null) el.textContent = label;
     // boss boxes wear the same finish layers as the boxes in a normal round, so a skin looks the same in every fight
-    if (finId === 'holo' || finId === 'magm' || finId === 'gild' || finId === 'cosm') el.insertAdjacentHTML('beforeend', '<s class="au"></s><s class="au2"></s>');
+    if (finId === 'holo') el.insertAdjacentHTML('beforeend', '<s class="au"></s>');   /* Holo only uses the corner sparkle */
+    else if (finId === 'magm' || finId === 'gild' || finId === 'cosm') el.insertAdjacentHTML('beforeend', '<s class="au"></s><s class="au2"></s>');
     BG.root.appendChild(el);
     return el;
   }

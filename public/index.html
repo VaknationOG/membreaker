@@ -529,7 +529,8 @@
   #stage::before{content:"";position:absolute;inset:-6px;background:radial-gradient(circle,var(--glow,transparent) 0,transparent 62%);opacity:.55}
   #stage .floor{position:absolute;bottom:4px;left:22%;right:22%;height:14px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.6),transparent 70%);animation:floorp 3s ease-in-out infinite}
   #stagebox{position:relative;width:70px;height:70px;font-size:36px;animation:floaty 3s ease-in-out infinite}
-  #stage.scn #stagebox{color:transparent!important;text-shadow:none!important;-webkit-text-stroke:0!important}   /* boxes with their own picture show it whole on the home screen */
+  #stage.scn #stagebox,#garStrip .gst.scn .box,#garStage .gcube.scn .box{color:transparent!important;text-shadow:none!important;-webkit-text-stroke:0!important}   /* picture boxes: no number over the picture outside the game */   /* boxes with their own picture show it whole on the home screen */
+  .gcube.scn .box.gf,.skc.scn .box.skf{border-radius:5%}   /* 3D picture boxes: tight corners so the sides meet */
   @keyframes floaty{0%,100%{transform:translateY(2px) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
   @keyframes floorp{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.8);opacity:.6}}
   #modes,#twists{display:flex;gap:6px;width:100%;max-width:330px}
@@ -2527,11 +2528,11 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   body:has(#overlay.off) #tabbar{display:none}
   html.nohas.hx4 body:not(#hx0) #tabbar{display:none}
   .tb{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#5c6170;position:relative;cursor:pointer;padding:0;font-family:inherit;-webkit-tap-highlight-color:transparent}
-  .tb span{font-size:20px;line-height:22px;filter:grayscale(1);opacity:.7;transition:transform .15s}
+  .tb>span{font-size:20px;line-height:22px;filter:grayscale(1);opacity:.7;transition:transform .15s}
   .tb b{font-size:10px;letter-spacing:.8px;text-transform:uppercase;font-weight:500}
   .tb.on{color:#fff;box-shadow:0 -3px 0 #ff3b30 inset}
-  .tb.on span{filter:none;opacity:1;transform:translateY(-2px) scale(1.12)}
-  .tb[data-tab="play"] span{font-size:24px}
+  .tb.on>span{filter:none;opacity:1;transform:translateY(-2px) scale(1.12)}
+  .tb[data-tab="play"]>span{font-size:24px}
   .tb i{position:absolute;top:5px;left:calc(50% + 6px);min-width:16px;height:16px;box-sizing:border-box;border-radius:8px;background:#ff3b30;color:#fff;font:700 10px/16px Oswald,sans-serif;font-style:normal;padding:0 4px;text-align:center}
   .tb i:empty{display:none}
   #nav .navrow:first-child{display:none}
@@ -2719,15 +2720,15 @@ body.rm #goalBtn.ready,body.rm .grt .qcol{animation:none}
   /* ---------- bigger bottom bar with a raised gold Play ---------- */
   #tabbar{height:78px;margin-top:0;padding:0 6px;background:linear-gradient(#1b1d24,#0b0c10);border:0;border-top:2px solid #333846;border-radius:18px 18px 0 0;box-shadow:0 -8px 22px rgba(0,0,0,.55)}
   .tb{margin:7px 2px 8px;border-radius:14px;color:#d4d7e0;gap:3px}
-  .tb span{font-size:28px;line-height:32px;filter:none;opacity:.92}
+  .tb>span{font-size:28px;line-height:32px;filter:none;opacity:.92}
   .tb b{font-size:12px;font-weight:700;letter-spacing:1.2px}
   .tb.on{background:linear-gradient(#3b1517,#1f0a0c);box-shadow:inset 0 0 0 2px #ff3b30,0 0 16px rgba(255,59,48,.35);color:#fff}
-  .tb.on span{filter:none;transform:scale(1.12)}
+  .tb.on>span{filter:none;transform:scale(1.12)}
   .tb{flex:1 1 0;min-width:0}
   .tb b{white-space:nowrap;font-size:11px;letter-spacing:.5px}
   .tb[data-tab="play"]{flex:1 1 0;justify-content:flex-end;background:none!important;box-shadow:none!important}
-  .tb[data-tab="play"] span{position:absolute;top:-30px;left:50%;width:66px;height:66px;margin-left:-33px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 30px/1 Oswald,sans-serif;color:#3a2500;padding-left:5px;box-sizing:border-box;background:radial-gradient(circle at 40% 30%,#fff2b0,#ffcc33 45%,#d99200);border:4px solid #14161c;box-shadow:0 5px 0 #8a5a00,0 8px 18px rgba(0,0,0,.6);transform:none!important}
-  .tb[data-tab="play"].on span{box-shadow:0 5px 0 #8a5a00,0 0 0 3px #ffcc33,0 0 22px rgba(255,204,51,.6)}
+  .tb[data-tab="play"]>span{position:absolute;top:-30px;left:50%;width:66px;height:66px;margin-left:-33px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 30px/1 Oswald,sans-serif;color:#3a2500;padding-left:5px;box-sizing:border-box;background:radial-gradient(circle at 40% 30%,#fff2b0,#ffcc33 45%,#d99200);border:4px solid #14161c;box-shadow:0 5px 0 #8a5a00,0 8px 18px rgba(0,0,0,.6);transform:none!important}
+  .tb[data-tab="play"].on>span{box-shadow:0 5px 0 #8a5a00,0 0 0 3px #ffcc33,0 0 22px rgba(255,204,51,.6)}
   .tb[data-tab="play"] b{color:var(--pg,#ffcc33)}
   /* Play as the equipped box: the skin paints the face, the finish adds its effect, the rarity colour glows */
   .tb[data-tab="play"] span.tbp{background:none;border:0;padding:0;box-shadow:none;width:64px;height:64px;margin-left:-32px;top:-30px}

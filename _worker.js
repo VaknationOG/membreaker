@@ -9,8 +9,8 @@ const DAY = 864e5;
 
 /* ---------- shop ---------- */
 // Same case list and prices as the game (CT and CASE_STARS in index.html).
-const CASES = {cn: ['Countryside', 0], cz: ['Cozy Home', 0], se: ['Seaside', 1], we: ['Wild Earth', 1], nc: ['Night City', 2], sk: ['Sky & Space', 3], ho: ['Holiday', 5], wp: ['Weapons', 4], bs: ['Boss', 3]};
-const CASE_ORDER = ['cn', 'cz', 'se', 'we', 'nc', 'sk', 'ho', 'wp', 'bs'];
+const CASES = {cn: ['Countryside', 0], cz: ['Cozy Home', 0], se: ['Seaside', 1], we: ['Wild Earth', 1], nc: ['Night City', 2], sk: ['Sky & Space', 3], ho: ['Holiday', 5], wp: ['Weapons', 4], bs: ['Boss', 3], sf: ['Street Food', 1], gr: ['Garage', 1], st: ['Storm', 2], ar: ['Arcade', 2], su: ['Studio', 3], sa: ['Street Art', 3], fk: ['Folk', 4], ds: ['Deep Sea', 5]};
+const CASE_ORDER = ['cn', 'cz', 'se', 'we', 'sf', 'gr', 'nc', 'st', 'ar', 'sk', 'su', 'sa', 'bs', 'wp', 'fk', 'ho', 'ds'];   // same order as the game's CT after its sort by rarity, so the deal of the day matches
 const CASE_STARS = [10, 20, 35, 60, 100, 150];
 const OLD_PACKS = {
   c10:  {cases: 10,  stars: 13,  title: '10 cases',  desc: 'Ten skin cases for MemBreaker'},
